@@ -5,7 +5,7 @@ import type { Board } from '@/lib/types';
 import { val, MEMORY_KINDS, MEMORY_KIND_LABEL } from '@/lib/types';
 import { themeNameNow } from '@/lib/theme';
 
-export type CosmosSel = { projectId: string; stepId?: string; taskId?: string; fileId?: string };
+export type CosmosSel = { projectId: string; stepId?: string; taskId?: string; fileId?: string; companyId?: string; jobId?: string };
 
 /** The live ledger, reduced to what the cosmos draws. Never a figure stored here. */
 export type SpendView = {
@@ -174,7 +174,9 @@ export function dustFor(idleDays: number): number {
   return Math.max(0, Math.min(1, (idleDays - DUST_START_DAYS) / span));
 }
 
-function buildNodes(board: Board, spend?: SpendView | null): NodeDef[] {
+type CosmosCompany = { id: string; name: string; archived?: boolean; roles?: Array<{ id: string; name: string; archived?: boolean }> };
+
+function buildNodes(board: Board, spend?: SpendView | null, companies?: CosmosCompany[]): NodeDef[] {
   const nodes: NodeDef[] = [
     { kind: 'core', label: 'Lucy 936', tip: 'Lucy 936', tone: CORE_TONE, size: 0.8, host: -1, radius: 0, tiltA: 0, tiltB: 0, phase0: 0, speed: 0 },
   ];
@@ -354,7 +356,49 @@ function buildNodes(board: Board, spend?: SpendView | null): NodeDef[] {
       });
     });
   }
-  return nodes;
+    // الشركات كأجسام في الكوزموس: كل شركة جسم، وحواليها أدوارها كأقمار.
+  // الضغط على شركة أو على دور يفتح تاب الشركات.
+  const coList = (companies || []).filter((c) => !c.archived);
+  coList.forEach((c, ci) => {
+    const jc = rnd(ci * 733 + 7);
+    const ring = ci % 3;
+    const bodyIndex = nodes.length;
+    const roles = (c.roles || []).filter((r) => !r.archived);
+    nodes.push({
+      kind: 'planet',
+      label: c.name,
+      tip: roles.length ? `${c.name} — شركة · ${roles.length} دور` : `${c.name} — شركة`,
+      tone: ci % 2 === 0 ? GOLD_TONE : VIOLET_TONE,
+      size: 0.62 + Math.min(0.3, roles.length * 0.05),
+      dust: 0,
+      sel: { projectId: `company:${c.id}`, companyId: c.id },
+      host: 0,
+      ring,
+      radius: RING_RADIUS[ring] + 3.6 + (jc() - 0.5) * 0.6,
+      tiltA: RING_TILT_A[ring] + (jc() - 0.5) * 0.06,
+      tiltB: RING_TILT_B[ring] + (jc() - 0.5) * 0.06,
+      phase0: (ci / Math.max(coList.length, 1)) * Math.PI * 2 + 0.9,
+      speed: (Math.PI * 2) / RING_TURNS_MS,
+    });
+    roles.forEach((r, ri) => {
+      const jr = rnd(ci * 401 + ri * 71 + 3);
+      nodes.push({
+        kind: 'file',
+        label: r.name,
+        tip: `${r.name} — دور في ${c.name}`,
+        tone: FILE_TONE,
+        size: 0.1,
+        sel: { projectId: `company:${c.id}`, companyId: c.id, jobId: r.id },
+        host: bodyIndex,
+        radius: 1.25 + ri * 0.3,
+        tiltA: (jr() - 0.5) * 1.7,
+        tiltB: (jr() - 0.5) * 1.7,
+        phase0: (ri / Math.max(roles.length, 1)) * Math.PI * 2,
+        speed: (Math.PI * 2) / (RING_TURNS_MS * 1.6),
+      });
+    });
+  });
+return nodes;
 }
 
 type MemStar = { id: string; tip: string; x: number; y: number; z: number };
@@ -516,6 +560,7 @@ export default function Cosmos3D({
   labels = true,
   spend = null,
   focusShiftX = 0,
+  companies = [],
 }: {
   board: Board;
   sel: CosmosSel | null;
@@ -528,6 +573,8 @@ export default function Cosmos3D({
   spend?: SpendView | null;
   /** keeps a focused body clear of a panel that covers the edge it would centre on */
   focusShiftX?: number;
+  /** الشركات وأدوارها: بتظهر في الكوزموس كأجسام وأقمار */
+  companies?: CosmosCompany[];
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -638,7 +685,7 @@ export default function Cosmos3D({
   }, [paused]);
 
   useEffect(() => {
-    stateRef.current.nodes = buildNodes(board, spend);
+    stateRef.current.nodes = buildNodes(board, spend, companies);
     stateRef.current.memStars = buildMemStars(board);
     redrawRef.current();
   }, [board, spend]);
@@ -1472,6 +1519,11 @@ export default function Cosmos3D({
       }
       const s = h.sel;
       if (!s) return;
+      if (s.companyId) {
+        // شركة أو دور: بيفتح تاب الشركات
+        pickRef.current(s);
+        return;
+      }
       if (s.fileId) {
         pickRef.current(s);
         return;

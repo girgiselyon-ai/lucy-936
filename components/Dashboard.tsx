@@ -152,13 +152,16 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, [demo]);
   // الشركات: العدد وحاجات مستنية قرار صاحب اللوحة — بيتقرا مرة عند الفتح
   const [coStat, setCoStat] = useState<{ companies: number; open: number; jobs: number } | null>(null);
+  // الشركات نفسها (مش العدد بس): الكوزموس بيرسمها كأجسام
+  const [coDoc, setCoDoc] = useState<{ companies: Array<{ id: string; name: string; archived?: boolean; roles?: Array<{ id: string; name: string; archived?: boolean }> }> } | null>(null);
   useEffect(() => {
-    if (demo) return;
     let alive = true;
     fetch('/api/companies', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (alive && j?.summary) setCoStat(j.summary);
+        if (!alive) return;
+        if (j?.summary) setCoStat(j.summary);
+        if (Array.isArray(j?.companies)) setCoDoc({ companies: j.companies });
       })
       .catch(() => {});
     return () => {
@@ -1294,9 +1297,14 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               board={board}
               sel={null}
               spend={spend}
+              companies={coDoc?.companies || []}
               onMemory={(id) => setMemOpen(id)}
               onPick={(s2) => {
                 if (!s2) return;
+                if (s2.companyId) {
+                  setView('companies');
+                  return;
+                }
                 if (s2.fileId) {
                   setFileOpen({ id: s2.fileId, projectId: s2.projectId });
                   return;
@@ -1344,6 +1352,34 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             </button>
           </div>
 
+          {(
+            <button
+              className={`railcard glass${view === 'companies' ? ' on' : ''}`}
+              onClick={() => setView('companies')}
+              aria-current={view === 'companies' ? 'page' : undefined}
+              title="الشركات والأدوار وصندوق القرارات"
+            >
+              <span className="rc-top"><span className="rc-glyph">⬢</span><span className="rc-name">الشركات</span></span>
+              <span className="rc-stat">
+                {coStat === null
+                  ? 'الأدوار والقرارات'
+                  : coStat.open > 0
+                    ? `${coStat.open} مستني قرارك`
+                    : `${coStat.companies} شركة · ${coStat.jobs} شغلانة`}
+              </span>
+            </button>
+          )}
+          {(
+            <button
+              className={`railcard glass${view === 'office' ? ' on' : ''}`}
+              onClick={() => setView('office')}
+              aria-current={view === 'office' ? 'page' : undefined}
+              title="الشركات كمكان: أوضة لكل شركة ومكتب لكل دور"
+            >
+              <span className="rc-top"><span className="rc-glyph">▣</span><span className="rc-name">المكتب 3D</span></span>
+              <span className="rc-stat">{coStat === null ? 'الشركات كمكان' : `${coStat.companies} أوضة`}</span>
+            </button>
+          )}
           {PLANETS.map((pl) => {
             const info = planetStat(pl.id, board, railStats);
             return (
@@ -1373,34 +1409,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               </Fragment>
             );
           })}
-          {(
-            <button
-              className={`railcard glass${view === 'companies' ? ' on' : ''}`}
-              onClick={() => setView('companies')}
-              aria-current={view === 'companies' ? 'page' : undefined}
-              title="الشركات والأدوار وصندوق القرارات"
-            >
-              <span className="rc-top"><span className="rc-glyph">⬢</span><span className="rc-name">الشركات</span></span>
-              <span className="rc-stat">
-                {coStat === null
-                  ? 'الأدوار والقرارات'
-                  : coStat.open > 0
-                    ? `${coStat.open} مستني قرارك`
-                    : `${coStat.companies} شركة · ${coStat.jobs} شغلانة`}
-              </span>
-            </button>
-          )}
-          {(
-            <button
-              className={`railcard glass${view === 'office' ? ' on' : ''}`}
-              onClick={() => setView('office')}
-              aria-current={view === 'office' ? 'page' : undefined}
-              title="الشركات كمكان: أوضة لكل شركة ومكتب لكل دور"
-            >
-              <span className="rc-top"><span className="rc-glyph">▣</span><span className="rc-name">المكتب 3D</span></span>
-              <span className="rc-stat">{coStat === null ? 'الشركات كمكان' : `${coStat.companies} أوضة`}</span>
-            </button>
-          )}
           {!demo && (
             <button
               className={`railcard glass${view === 'settings' ? ' on' : ''}`}
@@ -1561,8 +1569,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               <Cosmos3D
                 board={board}
                 sel={cosmosSel}
+                companies={coDoc?.companies || []}
                 onMemory={(id) => setMemOpen(id)}
                 onPick={(s2) => {
+                  if (s2.companyId) {
+                    setCosmosSel(null);
+                    setCosmosMode(false);
+                    setView('companies');
+                    return;
+                  }
                   if (s2.fileId) {
                     setFileOpen({ id: s2.fileId, projectId: s2.projectId });
                     return;
