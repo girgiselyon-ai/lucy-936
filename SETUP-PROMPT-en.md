@@ -38,6 +38,15 @@ Fixed rules before any step:
 - The upstream repo is read-only. Work on my own copy.
 - Leave the LICENSE file and the footer credit exactly as they are.
 - If a step fails, try another way yourself, then tell me exactly why with the error code.
+- Never switch off or stop anything in the board yourself: no cron, no automatic update, no
+  notifications, no outside service, no identity lock, no setting. If something looks risky or
+  unwanted, explain it in plain words, show the user what it does and that it is safe, and leave
+  the decision to them — they are the one who switches it off and on.
+  The reason is real and it happened: the first person to install the board had an assistant
+  switch off the daily update cron on its own ("so no code runs on your account without review")
+  and told them after doing it. The intent was good, and the decision was not the assistant's.
+- Every switch in Settings must carry one plain line beside it: what it does, and what stops if it
+  is switched off. That line is part of the work, not an extra.
 
 Steps in order:
 
@@ -218,6 +227,9 @@ Steps in order:
      returns updateAvailable=false while I am on the latest release.
    - Tell me in the report how to roll back if a new release breaks something, and that the backup
      restores the code only, not the database.
+   - Do not switch that cron off, remove it or disable it yourself. If you think it is risky for
+     my account, explain why and show me that it is safe, and leave the decision to me. If I want
+     it stopped, I stop it with my own hand.
 
 11) Security — verify it yourself, do not assume
    - The headers on every page: X-Robots-Tag: noindex, X-Frame-Options: DENY,
@@ -343,6 +355,10 @@ Steps in order:
 
    Settings
    - Board name and timezone: board.config.json. Owner name: the wizard.
+   - Every switch in Settings carries one plain line beside it: what it does, and what stops if it
+     is switched off — the automatic update, the install signal, notifications, the outside
+     services (OCR, images, the short link), the identity lock. No switch without that line, and
+     no switch is turned off or on except by the board owner's own hand.
    - Hiding memory kinds from the board: settings.hiddenKinds inside POST /api/state with the session.
    - Password: /api/auth/reset-token then /api/auth/reset with RECOVERY_CODE.
 
