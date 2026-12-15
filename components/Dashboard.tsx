@@ -107,7 +107,7 @@ function WhyPanel({
 
 const TEMPLATE_REPO = 'https://github.com/girgiselyon-ai/lucy-936';
 // The newest published template release. Bumped by hand when the template ships.
-const TEMPLATE_RELEASE = 'v1.5.3';
+const TEMPLATE_RELEASE = 'v1.5.4';
 
 export default function Dashboard({ owner, demo = false }: { owner: string; demo?: boolean }) {
   const [board, setBoard] = useState<Board | null>(null);
@@ -1347,22 +1347,22 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                   <span className="rc-note">{adoptStats === null ? '' : `${adoptStats.active7} شغالة آخر ٧ أيام`}</span>
                 </button>
               )}
+              {pl.id === 'projects' && !demo && notice && (
+                <button
+                  type="button"
+                  className={`railcard glass adopt-card${noticeOpen ? ' on' : ''}`}
+                  onClick={() => setNoticeOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={noticeOpen}
+                  title="فيه نسخة جديدة من التمبلت"
+                >
+                  <span className="rc-top"><span className="rc-glyph">↑</span><span className="rc-name">نسخة جديدة</span></span>
+                  <span className="rc-stat mono rc-num">{notice.latest}</span>
+                </button>
+              )}
               </Fragment>
             );
           })}
-          {!demo && notice && (
-            <button
-              type="button"
-              className={`railcard glass adopt-card${noticeOpen ? ' on' : ''}`}
-              onClick={() => setNoticeOpen(true)}
-              aria-haspopup="dialog"
-              aria-expanded={noticeOpen}
-              title="فيه نسخة جديدة من التمبلت"
-            >
-              <span className="rc-top"><span className="rc-glyph">↑</span><span className="rc-name">نسخة جديدة</span></span>
-              <span className="rc-stat mono rc-num">{notice.latest}</span>
-            </button>
-          )}
           {!demo && (
             <button
               className={`railcard glass${view === 'settings' ? ' on' : ''}`}
