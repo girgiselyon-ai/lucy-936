@@ -11,4 +11,7 @@
 export const PRIVATE_PATHS = [
   // مسار استقبال خاص بالأصل: التمبلت مش محتاج يستقبل ولا يعرض حاجة منه.
   'app/api/adopt',
+  // كود عدّاد التركيبات نفسه: التمبلت بيبعت الإشارة بس، والمستقبل على الأصل.
+  'lib/adopt-store.ts',
+  'lib/install-store-mongo.ts',
 ];

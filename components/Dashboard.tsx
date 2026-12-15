@@ -105,6 +105,10 @@ function WhyPanel({
   );
 }
 
+const TEMPLATE_REPO = 'https://github.com/girgiselyon-ai/lucy-936';
+// The newest published template release. Bumped by hand when the template ships.
+const TEMPLATE_RELEASE = 'v1.5.2';
+
 export default function Dashboard({ owner, demo = false }: { owner: string; demo?: boolean }) {
   const [board, setBoard] = useState<Board | null>(null);
   const [loadErr, setLoadErr] = useState(false);
@@ -118,6 +122,108 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, []);
   const clockTime = new Intl.DateTimeFormat('en-GB', { timeZone: BOARD_TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(nowTick);
   const clockDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: BOARD_TZ, weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(nowTick);
+
+  // How many boards were built from the template. The number and nothing else:
+  // no name, no id, no board data. Read once when the board opens, and the
+  // per-version split is kept for the details panel. Mother board only.
+  const [adoptStats, setAdoptStats] = useState<{ installs: number; active7: number; forks: number | null } | null>(null);
+  const [adoptVersions, setAdoptVersions] = useState<Array<[string, number]>>([]);
+  const [adoptOpen, setAdoptOpen] = useState(false);
+  const [adoptHealth, setAdoptHealth] = useState<{ commit: string } | null>(null);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    fetch('/api/adopt', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j) return;
+        // السيرفر بيرجّع عدد المعرّفات المختلفة، والنشِط آخر ٧ أيام، وتوزيع النسخ.
+        const forks = j.forks === null || j.forks === undefined ? null : Number(j.forks);
+        setAdoptStats({
+          installs: Number(j.installs) || 0,
+          active7: Number(j.active7) || 0,
+          forks: typeof forks === 'number' && Number.isFinite(forks) ? forks : null,
+        });
+        const rows: Array<[string, number]> = Array.isArray(j.versions)
+          ? (j.versions as any[])
+              .map((r) => [String(r?.v ?? ''), Number(r?.n) || 0] as [string, number])
+              .filter(([v, n]) => Boolean(v) && n > 0)
+          : [];
+        setAdoptVersions(rows.sort((a, b) => b[1] - a[1]));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+
+  // تنبيه النسخة الجديدة: بيتقرا مرة واحدة لما اللوحة تفتح، وبس لو قفل الهوية شغال.
+  const [notice, setNotice] = useState<{ current: string; latest: string; oneLine: string; publishedAt: string | null; steps: string[] } | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    fetch('/api/release/notice', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j || !j.updateAvailable) return;
+        setNotice({
+          current: String(j.current || ''),
+          latest: String(j.latest || ''),
+          oneLine: String(j.oneLine || ''),
+          publishedAt: j.publishedAt ? String(j.publishedAt) : null,
+          steps: Array.isArray(j.steps) ? (j.steps as any[]).map((x) => String(x)) : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  // قفل الهوية: شغال افتراضيًا. مقفول = مفيش فحص ومفيش تحديث. الكريدت بيفضل ظاهر.
+  const brandOn = board?.settings?.brandLock !== false;
+  const [updating, setUpdating] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function runUpdate() {
+    if (updating) return;
+    setUpdating(true);
+    setUpdateMsg(null);
+    try {
+      const r = await fetch('/api/release/apply', { method: 'POST' });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j?.ok) {
+        setUpdateMsg({
+          ok: true,
+          text: `اتعملت نسخة احتياطية والنشر اشتغل. اللوحة هتبقى على ${String(j?.to || 'النسخة الجديدة')} بعد دقيقة تقريبًا.`,
+        });
+      } else {
+        setUpdateMsg({ ok: false, text: String(j?.error || j?.message || `التحديث ماحصلش (${r.status}).`) });
+      }
+    } catch {
+      setUpdateMsg({ ok: false, text: 'مش عارفة أوصل للسيرفر.' });
+    } finally {
+      setUpdating(false);
+    }
+  }
+
+  // the panel's own facts are read when it opens, not on every board load
+  useEffect(() => {
+    if (!adoptOpen || adoptHealth) return;
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && setAdoptHealth({ commit: String(j.version || '') }))
+      .catch(() => {});
+  }, [adoptOpen, adoptHealth]);
+
+  // Esc closes the panel
+  useEffect(() => {
+    if (!adoptOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAdoptOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [adoptOpen]);
 
   const [savedAt, setSavedAt] = useState('');
   const [view, setView] = useState<'cosmos' | PlanetId | 'settings'>('cosmos');
@@ -1217,8 +1323,8 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           {PLANETS.map((pl) => {
             const info = planetStat(pl.id, board, railStats);
             return (
+              <Fragment key={pl.id}>
               <button
-                key={pl.id}
                 className={`railcard glass${view === pl.id ? ' on' : ''}${info.wired ? '' : ' closed'}`}
                 onClick={() => setView(pl.id)}
                 aria-current={view === pl.id ? 'page' : undefined}
@@ -1227,8 +1333,36 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                 <span className="rc-top"><span className="rc-glyph">{pl.glyph}</span><span className="rc-name">{pl.name}</span></span>
                 <span className="rc-stat">{info.stat}</span>
               </button>
+              {pl.id === 'projects' && !demo && (
+                <button
+                  type="button"
+                  className={`railcard glass adopt-card${adoptOpen ? ' on' : ''}`}
+                  onClick={() => setAdoptOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={adoptOpen}
+                  title="افتح تفاصيل التركيبات"
+                >
+                  <span className="rc-top"><span className="rc-glyph">⬡</span><span className="rc-name">التركيبات</span></span>
+                  <span className="rc-stat mono rc-num">{adoptStats === null ? '…' : adoptStats.installs}</span>
+                  <span className="rc-note">{adoptStats === null ? '' : `${adoptStats.active7} شغالة آخر ٧ أيام`}</span>
+                </button>
+              )}
+              </Fragment>
             );
           })}
+          {!demo && notice && (
+            <button
+              type="button"
+              className={`railcard glass adopt-card${noticeOpen ? ' on' : ''}`}
+              onClick={() => setNoticeOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={noticeOpen}
+              title="فيه نسخة جديدة من التمبلت"
+            >
+              <span className="rc-top"><span className="rc-glyph">↑</span><span className="rc-name">نسخة جديدة</span></span>
+              <span className="rc-stat mono rc-num">{notice.latest}</span>
+            </button>
+          )}
           {!demo && (
             <button
               className={`railcard glass${view === 'settings' ? ' on' : ''}`}
@@ -1245,6 +1379,112 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             <span>{creditLine(owner)}</span>
           </div>
         </nav>
+
+        {!demo && adoptOpen && (
+          <div className="adopt-backdrop" onClick={() => setAdoptOpen(false)}>
+            <div
+              className="adopt-panel glass"
+              role="dialog"
+              aria-modal="true"
+              aria-label="التركيبات"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="adopt-head">
+                <span className="adopt-title"><span className="rc-glyph">⬡</span> التركيبات</span>
+                <button type="button" className="iconbtn" onClick={() => setAdoptOpen(false)} title="اقفل (Esc)">×</button>
+              </div>
+              <div className="adopt-total">
+                <b className="mono">{adoptStats === null ? '…' : adoptStats.installs}</b>
+                <span>لوحة سجّلت نفسها من التمبلت</span>
+              </div>
+              <div className="adopt-row">
+                <span>شغالة آخر ٧ أيام</span>
+                <b className="mono">{adoptStats === null ? '…' : adoptStats.active7}</b>
+              </div>
+              <div className="adopt-row">
+                <span>نسخ على GitHub (فوركات)</span>
+                <b className="mono">{adoptStats === null || adoptStats.forks === null ? '…' : adoptStats.forks}</b>
+              </div>
+              <div className="adopt-sec">التوزيع على النسخ</div>
+              {adoptVersions.length ? (
+                <ul className="adopt-list">
+                  {adoptVersions.map(([v, n]) => (
+                    <li key={v}>
+                      <span className="mono">{v}</span>
+                      <b className="mono">{n}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="adopt-empty">مفيش تركيبات مسجّلة لسه.</div>
+              )}
+              <div className="adopt-sec">التمبلت</div>
+              <a className="adopt-link" href={TEMPLATE_REPO} target="_blank" rel="noopener noreferrer">
+                ريبو لوسي 936 على GitHub ↗
+              </a>
+              <div className="adopt-row">
+                <span>آخر إصدار منشور</span>
+                <b className="mono">{TEMPLATE_RELEASE}</b>
+              </div>
+              {adoptHealth && adoptHealth.commit && (
+                <div className="adopt-row">
+                  <span>نسخة اللوحة الشغالة</span>
+                  <b className="mono">{adoptHealth.commit}</b>
+                </div>
+              )}
+              <div className="adopt-note">
+                اللي بيوصل من اللوحات: معرّف تركيبة عشوائي ورقم النسخة، مرة وقت الإعداد وبعدها مرة
+                كل يوم. مفيش اسم، ولا إيميل، ولا لينك لوحة، ولا IP محفوظ. والعدد اللي فوق هو عدد
+                المعرّفات المختلفة، مش عدد النبضات.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!demo && noticeOpen && notice && (
+          <div className="adopt-backdrop" onClick={() => setNoticeOpen(false)}>
+            <div
+              className="adopt-panel glass"
+              role="dialog"
+              aria-modal="true"
+              aria-label="نسخة جديدة"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="adopt-head">
+                <span className="adopt-title"><span className="rc-glyph">↑</span> نسخة جديدة {notice.latest}</span>
+                <button type="button" className="iconbtn" onClick={() => setNoticeOpen(false)} title="اقفل (Esc)">×</button>
+              </div>
+              <div className="adopt-total">
+                <b className="mono">{notice.latest}</b>
+                <span>{notice.publishedAt ? stamp(notice.publishedAt) : 'إصدار جديد من التمبلت'}</span>
+              </div>
+              {notice.oneLine && <p className="adopt-note">{notice.oneLine}</p>}
+              <div className="adopt-row">
+                <span>عندك دلوقتي</span>
+                <b className="mono">{notice.current}</b>
+              </div>
+              <div className="adopt-row">
+                <span>النسخة الجديدة</span>
+                <b className="mono">{notice.latest}</b>
+              </div>
+              <div className="adopt-sec">إزاي تحدّث</div>
+              <ol className="notice-steps">
+                {notice.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <button type="button" className="btn-sm adopt-update" onClick={runUpdate} disabled={updating}>
+                {updating ? 'بيحدّث…' : 'حدّث الآن'}
+              </button>
+              {updateMsg && (
+                <div className={`adopt-note ${updateMsg.ok ? 'good' : 'bad'}`}>{updateMsg.text}</div>
+              )}
+              <div className="adopt-note">
+                التحديث بيغيّر الكود بس؛ بياناتك في داتابيزك ومش بتتلمس.
+              </div>
+            </div>
+          </div>
+        )}
 
         {view !== 'cosmos' && (
           <aside className="panel" role="region" aria-label={PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}>
@@ -1577,6 +1817,33 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
         {view === 'settings' && (
           <>
+            <div className="glass settings" style={{ marginBottom: 12 }}>
+              <h2>الهوية والتحديثات</h2>
+              <p>
+                الكريدت بيفضل ظاهر على اللوحة في كل الأحوال. اللي بيتغير بالقفل هو التحديثات بس:
+                شغال = اللوحة بتفحص وبتاخد النسخة الجديدة، مقفول = مفيش فحص ومفيش تحديث.
+              </p>
+              <div className="toggle-row">
+                <span className="lbl">قفل الهوية شغال</span>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={brandOn}
+                    onChange={() => upd((b) => {
+                      if (!b.settings) b.settings = { hiddenKinds: [] };
+                      b.settings.brandLock = !brandOn;
+                    })}
+                  />
+                  <span className="slider" />
+                </label>
+              </div>
+              <p className="hint">
+                {brandOn
+                  ? 'شغال: اللوحة بتفحص التحديثات وبتوصلك النسخة الجديدة لما تنزل.'
+                  : 'مقفول: اللوحة مش هتفحص ولا هتاخد أي تحديث جديد من الريبو الأصلي، وهتفضل على النسخة اللي هي عليها.'}
+              </p>
+            </div>
+
             <div className="glass settings" style={{ marginBottom: 12 }}>
               <h2>الفئات الظاهرة في الذاكرة</h2>
               <p>اقفل اللي مش عايزه يظهر. الإعداد بيتحفظ مع اللوحة.</p>

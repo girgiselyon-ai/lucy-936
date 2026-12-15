@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { loadState, saveState } from '@/lib/store';
 import { checkApiKey } from '@/lib/auth';
+import { pingDaily } from '@/lib/adopt';
 import { freshSeed } from '@/lib/seed';
 import { getOwnerName } from '@/lib/owner';
 import { staleProjects } from '@/lib/audit';
@@ -23,6 +24,10 @@ export async function GET(req: Request) {
   if (!okCron && !okKey) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+
+  // الكرون اليومي هو كمان النبضة اليومية: معرّف التركيبة ورقم النسخة وبس.
+  // مابتوقفش الشغل لو فشلت، ومابتتبعتش لو صاحب اللوحة شال العلامة.
+  await pingDaily();
 
   const stored = await loadState();
   const board = stored || freshSeed(await getOwnerName());

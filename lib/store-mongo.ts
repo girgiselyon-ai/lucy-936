@@ -1,4 +1,4 @@
-import { MongoClient, type Collection } from 'mongodb';
+import { MongoClient, type Collection, type Db } from 'mongodb';
 
 /**
  * Mongo backing for the board, behind the same seam as the Blob store:
@@ -23,13 +23,17 @@ export function mongoMode(): boolean {
   return Boolean(uri());
 }
 
-async function coll(): Promise<Collection> {
+export async function mongoDb(): Promise<Db> {
   if (!uri()) throw new Error('no MONGODB_URI');
   if (!client) {
     if (!connecting) connecting = new MongoClient(uri()!, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000 }).connect();
     client = await connecting;
   }
-  return client.db(DB).collection(COLL);
+  return client.db(DB);
+}
+
+async function coll(): Promise<Collection> {
+  return (await mongoDb()).collection(COLL);
 }
 
 /** اتصال حقيقي: هل الداتابيز موجودة ومتاحة دلوقتي فعلًا؟ */
@@ -155,12 +159,8 @@ export async function clearRate(key: string): Promise<void> {
 
 /**
  * سجل الدخول من نسخة أقدم من اللوحة: كان في collection اسمه `auth`، مستند
- * `_id: 'record'` وجواه الحقل `record`.
- *
- * الإصدارات اللي قبل نقل السجل مكانه في collection اللوحة نفسها كانت بتكتبه هنا،
- * والكود الجديد كان بيقرا المكان الجديد بس — يعني لوحة قديمة اتحدّثت كانت
- * بتفتح صفحة الإعداد الأول تاني وكأن مفيش كلمة سر، وأي حد يفتحها كان يقدر
- * يعمل سجل جديد. القراءة دي بتحصل مرة واحدة وبتنقل السجل مكانه الجديد.
+ * `_id: 'record'` وجواه الحقل `record`. القراءة دي بتحصل مرة واحدة وبتنقل
+ * السجل مكانه الجديد في collection اللوحة.
  */
 export async function loadLegacyAuthMongo(): Promise<any | null> {
   try {

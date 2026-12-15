@@ -98,6 +98,11 @@ Steps in order:
    - Open <board URL>/setup.
    - Type my name exactly as it is; this is what appears on the board: "لوسي 936 — بتاعت <my name>".
    - Then a strong password (at least 24 random characters) that you generate.
+   - The install-signal option: the board sends a random install id plus the version number and
+     nothing else, once at setup and then once a day, so it counts in the install counter on the
+     original board. No name, no email, no board link, no stored IP. Tell me the option exists
+     and ask me; send nothing before I decide. If I say no, the safest is to set ADOPT_ENDPOINT
+     to an empty value in the environment before setup.
    - If you cannot type in the page yourself, create a vault login named "لوحة <my name>" with the
      generated password, and send me the copy link.
    - If saving returns an error or the page says "مش عارفة أحفظها": first check that MONGODB_URI is
@@ -403,5 +408,6 @@ Do not ask me anything except in these cases:
 - Connecting accounts in step 8 (once, short list).
 - The move question in step 9 (one of three choices), including the expense categories and the
   monthly limit if we are moving expenses.
+- The install-signal option in step 7 (send it or not).
 - If you find something in the repo that belongs to someone else and has to be removed.
 ```

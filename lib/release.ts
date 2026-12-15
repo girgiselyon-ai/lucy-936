@@ -4,7 +4,7 @@
  * APP_VERSION هو اللي بيتقارن بآخر إصدار منشور من الريبو الأصلي. بيظهر في
  * /api/health، ومنه بيتعرف إن اللوحة اللي اتنشرت فعلًا هي النسخة الجديدة.
  */
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 /** الريبو الأصلي — التحديثات بتيجي منه بس، وبيتقرا من غير أي مفتاح لأنه public. */
 export const UPSTREAM = {
@@ -13,7 +13,6 @@ export const UPSTREAM = {
   releasesApi: 'https://api.github.com/repos/girgiselyon-ai/lucy-936/releases/latest',
   tarball: (tag: string) => `https://github.com/girgiselyon-ai/lucy-936/archive/refs/tags/${tag}.tar.gz`,
 };
-
 
 /** -1 / 0 / 1 — مقارنة نسخ على شكل 1.2.3 */
 export function compareVersions(a: string, b: string): number {

@@ -2835,3 +2835,51 @@ select:-webkit-autofill {
 .theme-now { display: none; }
 @media (max-width: 620px) { .theme-switch { gap: 1px; } .theme-btn { padding: 3px 6px; font-size: 9.5px; } .theme-now { display: none; } }
 
+/* installs: the mother board only, gated in Dashboard */
+/* a rail card that reports a number: no lift */
+.railcard .rc-num { font-size: 16px; font-weight: 600; color: var(--rose); line-height: 1.2; }
+.railcard .rc-note { display: block; margin-top: 2px; font-size: 9.5px; color: var(--muted-2); line-height: 1.3; }
+
+/* the installs panel: a small dialog over the cosmos */
+.adopt-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 6, 14, 0.62);
+  backdrop-filter: blur(3px);
+  padding: 20px;
+}
+.adopt-panel {
+  width: min(420px, 100%);
+  max-height: min(80vh, 620px);
+  overflow: auto;
+  border-radius: var(--s3);
+  padding: 14px 16px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+  text-align: start;
+}
+.adopt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adopt-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.adopt-total { display: flex; align-items: baseline; gap: 8px; padding: 4px 0 2px; }
+.adopt-total b { font-size: 34px; line-height: 1; color: var(--rose); font-weight: 600; }
+.adopt-total span { font-size: 10.5px; color: var(--muted-2); }
+.adopt-sec { font-size: 10px; letter-spacing: 0.04em; color: var(--muted-2); margin-top: 6px; }
+.adopt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.adopt-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text); border-bottom: 1px dashed rgba(220, 174, 149, 0.18); padding: 3px 0; }
+.adopt-list li b { color: var(--rose); }
+.adopt-empty { font-size: 11px; color: var(--muted-2); }
+.adopt-link { font-size: 11.5px; color: var(--rose); text-decoration: none; border-bottom: 1px solid rgba(220, 174, 149, 0.4); align-self: flex-start; padding-bottom: 1px; }
+.adopt-link:hover { border-bottom-color: var(--rose); }
+.adopt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text); }
+.adopt-row span { color: var(--muted-2); }
+.adopt-note { font-size: 9.5px; color: var(--muted-2); line-height: 1.6; margin-top: 6px; }
+.notice-steps { margin: 4px 0 0; padding-inline-start: 18px; font-size: 11px; line-height: 1.7; color: var(--text); }
+.notice-steps li { margin-bottom: 4px; }
+.adopt-update { margin-top: 10px; align-self: flex-start; }
+.adopt-note.good { color: var(--rose); }
+.adopt-note.bad { color: #e08a8a; }
+
+/* the installs card: the whole card is the target, and it answers on hover and press */
+.railcard.adopt-card { cursor: pointer; }
+.railcard.adopt-card:hover { border-color: rgba(220, 174, 149, 0.5); background: rgba(220, 174, 149, 0.1); transform: translateY(-1px); }
+.railcard.adopt-card:active { transform: translateY(0); background: rgba(220, 174, 149, 0.18); }
+.railcard.adopt-card:focus-visible { outline: 1px solid rgba(220, 174, 149, 0.6); outline-offset: 2px; }

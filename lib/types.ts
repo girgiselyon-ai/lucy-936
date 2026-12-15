@@ -64,6 +64,12 @@ export type Snapshot = {
 
 export type Settings = {
   hiddenKinds: MemoryKind[];
+  /**
+   * قفل الهوية: بيظهر الكريدت، وبيسمح بفحص التحديثات وتطبيقها.
+   * الافتراضي شغال (true). لو صاحب اللوحة قفله، الكريدت بيختفي واللوحة
+   * مش بتفحص ولا بتاخد أي تحديث.
+   */
+  brandLock?: boolean;
 };
 
 export type StaleProject = {

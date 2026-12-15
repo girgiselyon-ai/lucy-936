@@ -3,6 +3,8 @@ import { APP_VERSION, UPSTREAM, compareVersions } from '@/lib/release';
 import { loadState } from '@/lib/store';
 import { writeBlob } from '@/lib/store';
 import { mongoMode, forceDocMongo } from '@/lib/store-mongo';
+import { brandLocked } from '@/lib/release-notice';
+import { getAuth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,10 +20,27 @@ export const dynamic = 'force-dynamic';
  * لوحة Vercel، أو شغّل scripts/update.mjs --rollback.
  */
 async function run(req: Request) {
+  // الكرون بيمشي بالسر، وصاحب اللوحة من جوّه اللوحة بجلسته — عشان زرار «حدّث الآن».
   const bearer = req.headers.get('authorization') || '';
   const secret = process.env.CRON_SECRET || '';
-  if (!secret || bearer !== `Bearer ${secret}`) {
+  const okCron = Boolean(secret) && bearer === `Bearer ${secret}`;
+  const okSession = Boolean(await getAuth());
+  if (!okCron && !okSession) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  // 0) قفل الهوية: لو مقفول، مفيش فحص ومفيش تحديث بيتطبق على اللوحة دي.
+  const state = await loadState().catch(() => null);
+  if (!brandLocked(state)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        skipped: true,
+        reason: 'brand_lock_off',
+        message: 'قفل الهوية مقفول على اللوحة دي: مفيش تحديث بيتطبق.',
+      },
+      { status: 409 },
+    );
   }
 
   // 1) هل فيه إصدار أحدث؟
@@ -44,7 +63,6 @@ async function run(req: Request) {
   // 2) نسخة احتياطية قبل أي حاجة
   const at = new Date().toISOString();
   const stamp = at.replace(/[:.]/g, '-');
-  const state = await loadState().catch(() => null);
   let backup = '';
   try {
     if (state) {

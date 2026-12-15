@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { APP_VERSION, UPSTREAM, compareVersions } from '@/lib/release';
+import { APP_VERSION } from '@/lib/release';
 import { checkApiKey } from '@/lib/auth';
+import { loadState } from '@/lib/store';
+import { brandLocked, buildNotice, latestRelease } from '@/lib/release-notice';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,36 +24,30 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  let latest = '';
-  let publishedAt: string | null = null;
-  let notes = '';
-  try {
-    const res = await fetch(UPSTREAM.releasesApi, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'lucy936-board' },
-      cache: 'no-store',
+  const board = await loadState().catch(() => null);
+  if (!brandLocked(board)) {
+    return NextResponse.json({
+      ok: true,
+      locked: true,
+      current: APP_VERSION,
+      latest: '',
+      updateAvailable: false,
+      note: 'قفل الهوية مقفول على اللوحة دي: مفيش فحص ومفيش تحديث بيتطبق.',
     });
-    if (!res.ok) throw new Error(`github ${res.status}`);
-    const rel: any = await res.json();
-    latest = String(rel?.tag_name || '');
-    publishedAt = rel?.published_at || null;
-    notes = String(rel?.body || '').slice(0, 2000);
-  } catch (err: any) {
+  }
+
+  const info = await latestRelease();
+  if (!info) {
     return NextResponse.json(
-      { ok: false, current: APP_VERSION, error: `مش عارفة أوصل للريبو الأصلي: ${String(err?.message || err)}` },
+      { ok: false, current: APP_VERSION, error: 'مش عارفة أوصل للريبو الأصلي.' },
       { status: 502 },
     );
   }
-
-  const updateAvailable = Boolean(latest) && compareVersions(latest, APP_VERSION) > 0;
+  const notice = buildNotice(info, { locked: false, deployHook: Boolean(process.env.DEPLOY_HOOK_URL) });
   return NextResponse.json({
     ok: true,
-    current: APP_VERSION,
-    latest,
-    updateAvailable,
-    publishedAt,
-    notes,
-    how: updateAvailable
-      ? 'التحديث بيتم في البناء: شغّل scripts/update.mjs أو خلي النشر التالي يسحبه، وبعدها أعد النشر.'
-      : 'اللوحة على آخر إصدار.',
+    ...notice,
+    notes: info.body.slice(0, 2000),
+    how: notice.updateAvailable ? notice.steps.join(' ') : 'اللوحة على آخر إصدار.',
   });
 }
