@@ -1373,7 +1373,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               </Fragment>
             );
           })}
-          {!demo && (
+          {(
             <button
               className={`railcard glass${view === 'companies' ? ' on' : ''}`}
               onClick={() => setView('companies')}
@@ -1390,7 +1390,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               </span>
             </button>
           )}
-          {!demo && (
+          {(
             <button
               className={`railcard glass${view === 'office' ? ' on' : ''}`}
               onClick={() => setView('office')}
