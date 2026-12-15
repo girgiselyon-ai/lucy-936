@@ -374,7 +374,7 @@ function buildNodes(board: Board, spend?: SpendView | null, companies?: CosmosCo
       sel: { projectId: `company:${c.id}`, companyId: c.id },
       host: 0,
       ring,
-      radius: RING_RADIUS[ring] + 3.6 + (jc() - 0.5) * 0.6,
+      radius: RING_RADIUS[ring] + 1.9 + (jc() - 0.5) * 0.6,
       tiltA: RING_TILT_A[ring] + (jc() - 0.5) * 0.06,
       tiltB: RING_TILT_B[ring] + (jc() - 0.5) * 0.06,
       phase0: (ci / Math.max(coList.length, 1)) * Math.PI * 2 + 0.9,
