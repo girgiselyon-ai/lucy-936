@@ -152,10 +152,18 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
     setOpenCompany(focus.companyId);
     setOpenRole(focus.roleId || null);
     if (focus.roleId) {
-      const t = setTimeout(() => {
-        document.getElementById(`co-role-${focus.roleId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }, 180);
-      return () => clearTimeout(t);
+      // الشركات بتتحمّل بعد أول رسم، فبنلف ندور على الدور لحد ما يظهر
+      let tries = 0;
+      const iv = setInterval(() => {
+        const el = document.getElementById(`co-role-${focus.roleId}`);
+        if (el) {
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          clearInterval(iv);
+        } else if (++tries > 30) {
+          clearInterval(iv);
+        }
+      }, 100);
+      return () => clearInterval(iv);
     }
   }, [focus]);
 
