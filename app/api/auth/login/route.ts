@@ -36,9 +36,15 @@ export async function POST(req: Request) {
       await setPassword(announced, String(process.env.DEMO_OWNER || '').trim() || undefined).catch(() => {});
     }
   }
+  // الديمو: الكلمة المعلنة هي كلمة الدخول، من غير ما نعتمد على سجل الدخول جوه
+  // الديمو. سجل الدخول كان بيحمل قيمة أقدم من اللي الديمو بيعلنها، والكتابة عليه
+  // مش بتاخد، فالزائر كان بياخد «كلمة سر غلط» وهو ماسك الكلمة الصح.
+  const announcedDemo = demoMode() ? (process.env.DEMO_PASSWORD || '').trim() : '';
   const ok =
     password.length > 0 &&
-    ((await checkPassword(password)) || (given !== password && (await checkPassword(given))));
+    ((announcedDemo && given === announcedDemo) ||
+      (await checkPassword(password)) ||
+      (given !== password && (await checkPassword(given))));
   if (!ok) {
     return NextResponse.json({ error: 'wrong password' }, { status: 401 });
   }
