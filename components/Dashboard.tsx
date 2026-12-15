@@ -107,7 +107,7 @@ function WhyPanel({
 
 const TEMPLATE_REPO = 'https://github.com/girgiselyon-ai/lucy-936';
 // The newest published template release. Bumped by hand when the template ships.
-const TEMPLATE_RELEASE = 'v1.5.2';
+const TEMPLATE_RELEASE = 'v1.5.3';
 
 export default function Dashboard({ owner, demo = false }: { owner: string; demo?: boolean }) {
   const [board, setBoard] = useState<Board | null>(null);

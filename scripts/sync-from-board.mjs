@@ -14,6 +14,7 @@
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { PRIVATE_PATHS } from './private-paths.mjs';
 
@@ -30,6 +31,12 @@ const CODE_PATHS = [
   'package-lock.json',
   'EXPENSES-API.md',
 ];
+
+/**
+ * ملفات بتاعة التمبلت بس، ومفيهاش حاجة في الأصل.
+ * المزامنة بتحتفظ بنسختها قبل النسخ وبترجّعها بعده، عشان ما تتمسحش.
+ */
+const TEMPLATE_ONLY = ['lib/demo-seed.ts', 'app/api/cron/demo-reset/route.ts'];
 
 /** اللي ممنوع يتنسخ حتى لو الأصل فيه (إعدادات صاحب اللوحة وبياناته). */
 const NEVER_COPY = ['board.config.json', '.env', '.env.local', '.env.example', '.data', '.backup', '.git', 'node_modules', '.next'];
@@ -72,17 +79,45 @@ async function removePrivate() {
 }
 
 try {
+  // احتفظ بملفات التمبلت بس قبل أي نسخ، وارجّعها بعده.
+  const stash = path.join(os.tmpdir(), `lucy-template-only-${process.pid}`);
+  const kept = [];
+  for (const rel of TEMPLATE_ONLY) {
+    const from = path.join(DEST, rel);
+    if (!fs.existsSync(from)) continue;
+    const to = path.join(stash, rel);
+    await fsp.mkdir(path.dirname(to), { recursive: true });
+    await fsp.copyFile(from, to);
+    kept.push(rel);
+  }
+
   const copied = [];
   for (const rel of CODE_PATHS) {
     if (await copyPath(rel)) copied.push(rel);
   }
   const removed = await removePrivate();
 
+  // رجّع ملفات التمبلت بس زي ما كانت
+  const restored = [];
+  for (const rel of kept) {
+    const from = path.join(stash, rel);
+    const to = path.join(DEST, rel);
+    if (!dry) {
+      await fsp.mkdir(path.dirname(to), { recursive: true });
+      await fsp.copyFile(from, to);
+    }
+    restored.push(rel);
+  }
+  if (!dry) await fsp.rm(stash, { recursive: true, force: true });
+
   console.log(`${dry ? 'هيتنسخ' : 'اتنسخ'} من ${SRC}:`);
   for (const rel of copied) console.log(`  + ${rel}`);
   console.log(`${dry ? 'هيتشال' : 'اتشال'} (خاص بالأصل):`);
   for (const rel of removed) console.log(`  - ${rel}`);
   if (!removed.length) console.log('  (مفيش)');
+  console.log(`${dry ? 'هيتحفظ' : 'اتحفظ'} (بتاع التمبلت بس):`);
+  for (const rel of restored) console.log(`  = ${rel}`);
+  if (!restored.length) console.log('  (مفيش)');
   if (!dry) {
     console.log('\nبعد كده: npm ci && npm run build && npm run check، وبعدها commit.');
   }
