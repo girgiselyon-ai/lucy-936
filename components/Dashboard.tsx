@@ -25,6 +25,8 @@ import type { Goal, GoalView, Priority } from '@/lib/goals';
 import WelcomeVoice from './WelcomeVoice';
 import Strip14 from './Strip14';
 import ExpensesPlanet from './Expenses';
+import Companies from './Companies';
+import Office3D from './Office3D';
 import type { Ledger } from '@/lib/ledger-core';
 import { colorForProject, daysSince, ageLabel } from '@/lib/colors';
 import { BOARD_TZ, CREDIT, creditLine } from '@/lib/board-config';
@@ -105,10 +107,6 @@ function WhyPanel({
   );
 }
 
-const TEMPLATE_REPO = 'https://github.com/girgiselyon-ai/lucy-936';
-// The newest published template release. Bumped by hand when the template ships.
-const TEMPLATE_RELEASE = 'v1.5.4';
-
 export default function Dashboard({ owner, demo = false }: { owner: string; demo?: boolean }) {
   const [board, setBoard] = useState<Board | null>(null);
   const [loadErr, setLoadErr] = useState(false);
@@ -123,33 +121,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const clockTime = new Intl.DateTimeFormat('en-GB', { timeZone: BOARD_TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(nowTick);
   const clockDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: BOARD_TZ, weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(nowTick);
 
-  // How many boards were built from the template. The number and nothing else:
-  // no name, no id, no board data. Read once when the board opens, and the
-  // per-version split is kept for the details panel. Mother board only.
-  const [adoptStats, setAdoptStats] = useState<{ installs: number; active7: number; forks: number | null } | null>(null);
-  const [adoptVersions, setAdoptVersions] = useState<Array<[string, number]>>([]);
-  const [adoptOpen, setAdoptOpen] = useState(false);
-  const [adoptHealth, setAdoptHealth] = useState<{ commit: string } | null>(null);
+  // الشركات: العدد وحاجات مستنية قرار صاحب اللوحة — بيتقرا مرة عند الفتح
+  const [coStat, setCoStat] = useState<{ companies: number; open: number; jobs: number } | null>(null);
   useEffect(() => {
     if (demo) return;
     let alive = true;
-    fetch('/api/adopt', { cache: 'no-store' })
+    fetch('/api/companies', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (!alive || !j) return;
-        // السيرفر بيرجّع عدد المعرّفات المختلفة، والنشِط آخر ٧ أيام، وتوزيع النسخ.
-        const forks = j.forks === null || j.forks === undefined ? null : Number(j.forks);
-        setAdoptStats({
-          installs: Number(j.installs) || 0,
-          active7: Number(j.active7) || 0,
-          forks: typeof forks === 'number' && Number.isFinite(forks) ? forks : null,
-        });
-        const rows: Array<[string, number]> = Array.isArray(j.versions)
-          ? (j.versions as any[])
-              .map((r) => [String(r?.v ?? ''), Number(r?.n) || 0] as [string, number])
-              .filter(([v, n]) => Boolean(v) && n > 0)
-          : [];
-        setAdoptVersions(rows.sort((a, b) => b[1] - a[1]));
+        if (alive && j?.summary) setCoStat(j.summary);
       })
       .catch(() => {});
     return () => {
@@ -206,31 +186,22 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
     }
   }
 
-  // the panel's own facts are read when it opens, not on every board load
+  // Esc closes the new-version panel
   useEffect(() => {
-    if (!adoptOpen || adoptHealth) return;
-    fetch('/api/health', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j && setAdoptHealth({ commit: String(j.version || '') }))
-      .catch(() => {});
-  }, [adoptOpen, adoptHealth]);
-
-  // Esc closes the panel
-  useEffect(() => {
-    if (!adoptOpen) return;
+    if (!noticeOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAdoptOpen(false);
+      if (e.key === 'Escape') setNoticeOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [adoptOpen]);
+  }, [noticeOpen]);
 
   const [savedAt, setSavedAt] = useState('');
-  const [view, setView] = useState<'cosmos' | PlanetId | 'settings'>('cosmos');
+  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office'>('cosmos');
   // a view can be opened directly, so a link can land on مصاريف or any planet
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('view');
-    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings');
+    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'companies' | 'office');
   }, []);
   const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
   const [q, setQ] = useState('');
@@ -1333,20 +1304,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                 <span className="rc-top"><span className="rc-glyph">{pl.glyph}</span><span className="rc-name">{pl.name}</span></span>
                 <span className="rc-stat">{info.stat}</span>
               </button>
-              {pl.id === 'projects' && !demo && (
-                <button
-                  type="button"
-                  className={`railcard glass adopt-card${adoptOpen ? ' on' : ''}`}
-                  onClick={() => setAdoptOpen(true)}
-                  aria-haspopup="dialog"
-                  aria-expanded={adoptOpen}
-                  title="افتح تفاصيل التركيبات"
-                >
-                  <span className="rc-top"><span className="rc-glyph">⬡</span><span className="rc-name">التركيبات</span></span>
-                  <span className="rc-stat mono rc-num">{adoptStats === null ? '…' : adoptStats.installs}</span>
-                  <span className="rc-note">{adoptStats === null ? '' : `${adoptStats.active7} شغالة آخر ٧ أيام`}</span>
-                </button>
-              )}
               {pl.id === 'projects' && !demo && notice && (
                 <button
                   type="button"
@@ -1365,6 +1322,34 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           })}
           {!demo && (
             <button
+              className={`railcard glass${view === 'companies' ? ' on' : ''}`}
+              onClick={() => setView('companies')}
+              aria-current={view === 'companies' ? 'page' : undefined}
+              title="الشركات والأدوار وصندوق القرارات"
+            >
+              <span className="rc-top"><span className="rc-glyph">⬢</span><span className="rc-name">الشركات</span></span>
+              <span className="rc-stat">
+                {coStat === null
+                  ? 'الأدوار والقرارات'
+                  : coStat.open > 0
+                    ? `${coStat.open} مستني قرارك`
+                    : `${coStat.companies} شركة · ${coStat.jobs} شغلانة`}
+              </span>
+            </button>
+          )}
+          {!demo && (
+            <button
+              className={`railcard glass${view === 'office' ? ' on' : ''}`}
+              onClick={() => setView('office')}
+              aria-current={view === 'office' ? 'page' : undefined}
+              title="الشركات كمكان: أوضة لكل شركة ومكتب لكل دور"
+            >
+              <span className="rc-top"><span className="rc-glyph">▣</span><span className="rc-name">المكتب 3D</span></span>
+              <span className="rc-stat">{coStat === null ? 'الشركات كمكان' : `${coStat.companies} أوضة`}</span>
+            </button>
+          )}
+          {!demo && (
+            <button
               className={`railcard glass${view === 'settings' ? ' on' : ''}`}
               onClick={() => setView('settings')}
               aria-current={view === 'settings' ? 'page' : undefined}
@@ -1379,67 +1364,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             <span>{creditLine(owner)}</span>
           </div>
         </nav>
-
-        {!demo && adoptOpen && (
-          <div className="adopt-backdrop" onClick={() => setAdoptOpen(false)}>
-            <div
-              className="adopt-panel glass"
-              role="dialog"
-              aria-modal="true"
-              aria-label="التركيبات"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="adopt-head">
-                <span className="adopt-title"><span className="rc-glyph">⬡</span> التركيبات</span>
-                <button type="button" className="iconbtn" onClick={() => setAdoptOpen(false)} title="اقفل (Esc)">×</button>
-              </div>
-              <div className="adopt-total">
-                <b className="mono">{adoptStats === null ? '…' : adoptStats.installs}</b>
-                <span>لوحة سجّلت نفسها من التمبلت</span>
-              </div>
-              <div className="adopt-row">
-                <span>شغالة آخر ٧ أيام</span>
-                <b className="mono">{adoptStats === null ? '…' : adoptStats.active7}</b>
-              </div>
-              <div className="adopt-row">
-                <span>نسخ على GitHub (فوركات)</span>
-                <b className="mono">{adoptStats === null || adoptStats.forks === null ? '…' : adoptStats.forks}</b>
-              </div>
-              <div className="adopt-sec">التوزيع على النسخ</div>
-              {adoptVersions.length ? (
-                <ul className="adopt-list">
-                  {adoptVersions.map(([v, n]) => (
-                    <li key={v}>
-                      <span className="mono">{v}</span>
-                      <b className="mono">{n}</b>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="adopt-empty">مفيش تركيبات مسجّلة لسه.</div>
-              )}
-              <div className="adopt-sec">التمبلت</div>
-              <a className="adopt-link" href={TEMPLATE_REPO} target="_blank" rel="noopener noreferrer">
-                ريبو لوسي 936 على GitHub ↗
-              </a>
-              <div className="adopt-row">
-                <span>آخر إصدار منشور</span>
-                <b className="mono">{TEMPLATE_RELEASE}</b>
-              </div>
-              {adoptHealth && adoptHealth.commit && (
-                <div className="adopt-row">
-                  <span>نسخة اللوحة الشغالة</span>
-                  <b className="mono">{adoptHealth.commit}</b>
-                </div>
-              )}
-              <div className="adopt-note">
-                اللي بيوصل من اللوحات: معرّف تركيبة عشوائي ورقم النسخة، مرة وقت الإعداد وبعدها مرة
-                كل يوم. مفيش اسم، ولا إيميل، ولا لينك لوحة، ولا IP محفوظ. والعدد اللي فوق هو عدد
-                المعرّفات المختلفة، مش عدد النبضات.
-              </div>
-            </div>
-          </div>
-        )}
 
         {!demo && noticeOpen && notice && (
           <div className="adopt-backdrop" onClick={() => setNoticeOpen(false)}>
@@ -1487,10 +1411,10 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
         )}
 
         {view !== 'cosmos' && (
-          <aside className="panel" role="region" aria-label={PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}>
+          <aside className="panel" role="region" aria-label={view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}>
             <div className="panel-bar">
               <button className="iconbtn" title="اقفل البانل وارجع للكوزموس" onClick={() => setView('cosmos')}>×</button>
-              <span className="panel-title">{PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}</span>
+              <span className="panel-title">{view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}</span>
             </div>
             <div className="panel-body" ref={panelBodyRef}>
         {save === 'error' && <div className="banner">آخر تعديل مش اتحفظ على السيرفر. <button className="btn-sm" onClick={() => setEditVersion((v) => v + 1)}>جرّب تحفظ تاني</button></div>}
@@ -1814,6 +1738,12 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             </div>
           </>
         )}
+
+        {view === 'companies' && (
+          <Companies onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
+        )}
+
+        {view === 'office' && <Office3D />}
 
         {view === 'settings' && (
           <>

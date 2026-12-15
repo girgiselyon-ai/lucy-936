@@ -353,6 +353,22 @@ Steps in order:
    - Nothing to write: both are computed from projects, tasks, memory and files.
      If the tasks are right, the card is right.
 
+   Companies and roles (if the board owner asks about them)
+   - A company is a container of roles. A role has its instructions, memory, limits, queue and
+     performance record, and the owner's own Instinct is the COO that distributes and reviews.
+     An employee here is a role the Instinct runs — not a separate agent with its own account.
+   - GET /api/companies returns companies, roles, jobs, the decision inbox and the decision log.
+     POST to it with the same key: company.create / role.add / role.update / role.memory.add.
+   - Work: POST /api/companies/jobs — job.create (the spend cap is enforced before the write, and
+     anything over it returns 409 and lands in the decision inbox), job.deliver, job.review.
+   - Decision inbox: GET /api/inbox, answer with POST /api/inbox {"action":"answer"}. Undo:
+     POST /api/decisions {"action":"undo","id":"..."} — undoable decisions only.
+   - Live view: GET /api/live returns the latest events and every role's state; ?since=<event>
+     for only what is new.
+   - The 3D office is a read-only view over the same data; nothing is written from it.
+   - No seeded data: never create a company, a role or a job yourself. If there are none, tell the
+     board owner to start from the Companies tab with their own hand.
+
    Settings
    - Board name and timezone: board.config.json. Owner name: the wizard.
    - Every switch in Settings carries one plain line beside it: what it does, and what stops if it

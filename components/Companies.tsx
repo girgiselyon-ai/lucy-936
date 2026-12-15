@@ -1,0 +1,678 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+/**
+ * تاب الشركات — المرحلة الأولى.
+ *
+ * الشركة وعاء فيه أدوار. الدور له تعليماته وذاكرته وطابوره وسجل أدائه.
+ * إنستنكت هو الـCOO: بيوزّع وياخد تقارير ويراجع. كل شغلانة بتحمل مسار
+ * شركة ← دور ← مهمة ← تقرير، وكل قرار بيتسجل في سجل القرارات.
+ *
+ * مفيش أي بيانات جاهزة هنا: كل شركة وكل دور وكل حاجة فيهم بيد المستخدم.
+ */
+
+type Role = {
+  id: string;
+  name: string;
+  instructions: string;
+  memory: { id: string; text: string; at: string }[];
+  limits: { spend: number | null; canMessage: string[]; accounts: string[] };
+  perf: { jobs: number; accepted: number; rejected: number };
+  archived?: boolean;
+  createdAt: string;
+};
+
+type Company = { id: string; name: string; note: string; roles: Role[]; archived?: boolean; createdAt: string };
+
+type Job = {
+  id: string;
+  companyId: string;
+  roleId: string;
+  title: string;
+  brief: string;
+  cost: number | null;
+  status: 'queued' | 'delivered' | 'accepted' | 'rejected';
+  createdAt: string;
+  deliveredAt?: string;
+  report?: string;
+  review?: { verdict: 'accepted' | 'rejected'; why: string; at: string };
+};
+
+type Decision = {
+  id: string;
+  at: string;
+  actor: 'instinct' | 'user';
+  companyId?: string;
+  roleId?: string;
+  jobId?: string;
+  action: string;
+  why: string;
+  touched: string;
+  undoable: boolean;
+  undoneAt?: string;
+};
+
+type InboxItem = {
+  id: string;
+  at: string;
+  kind: 'approval' | 'limit' | 'question';
+  companyId?: string;
+  roleId?: string;
+  question: string;
+  status: 'open' | 'answered';
+  answer?: { text: string; at: string };
+};
+
+type Doc = { companies: Company[]; jobs: Job[]; decisions: Decision[]; inbox: InboxItem[]; updatedAt: string };
+
+type LiveEvent = {
+  id: string;
+  at: string;
+  actor: 'instinct' | 'user';
+  companyId?: string;
+  roleId?: string;
+  jobId?: string;
+  kind: string;
+  text: string;
+  why?: string;
+};
+
+type RoleLive = {
+  companyId: string;
+  companyName: string;
+  roleId: string;
+  roleName: string;
+  archived: boolean;
+  state: 'paused' | 'waiting' | 'working' | 'reviewing' | 'idle';
+  jobTitle: string | null;
+  lastAt: string | null;
+  perf: { jobs: number; accepted: number; rejected: number };
+  openQuestion: string | null;
+};
+
+const STATE_LABEL: Record<string, string> = {
+  paused: 'مقفول',
+  waiting: 'مستني قرارك',
+  working: 'بيشتغل',
+  reviewing: 'مستني مراجعة',
+  idle: 'فاضي',
+};
+
+const KIND_LABEL: Record<string, string> = {
+  assign: 'توزيع',
+  deliver: 'تسليم',
+  review: 'مراجعة',
+  decision: 'قرار',
+  limits: 'حدود',
+  memory: 'ذاكرة',
+  hire: 'توظيف',
+  fire: 'فصل',
+  inbox: 'صندوق',
+  'inbox-answer': 'رد',
+  company: 'شركة',
+};
+
+/** الوقت النسبي — بيتحسب على الساعة اللي جوه الصفحة، وبيتحدث مع كل سحب. */
+const ago = (iso?: string | null) => {
+  if (!iso) return '';
+  const secs = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (secs < 45) return 'دلوقتي';
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `قبل ${mins} دقيقة`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `قبل ${hrs} ساعة`;
+  return `قبل ${Math.round(hrs / 24)} يوم`;
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  queued: 'في الطابور',
+  delivered: 'اتسلّمت',
+  accepted: 'اتقبلت',
+  rejected: 'اترفضت',
+};
+
+const stamp = (iso?: string) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+};
+
+export default function Companies({ onSummary }: { onSummary?: (s: any) => void }) {
+  const [doc, setDoc] = useState<Doc | null>(null);
+  const [live, setLive] = useState<{ events: LiveEvent[]; roles: RoleLive[]; head: string | null; serverTime: string } | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [openCompany, setOpenCompany] = useState<string | null>(null);
+  const [openRole, setOpenRole] = useState<string | null>(null);
+
+  // forms — كلها فاضية، المستخدم هو اللي بيكتب
+  const [co, setCo] = useState({ name: '', note: '' });
+  const [role, setRole] = useState({ name: '', instructions: '', spend: '' });
+  const [job, setJob] = useState({ title: '', brief: '', cost: '' });
+  const [report, setReport] = useState('');
+  const [reviewWhy, setReviewWhy] = useState('');
+  const [answer, setAnswer] = useState<Record<string, string>>({});
+  const [memText, setMemText] = useState('');
+  const [limits, setLimits] = useState({ spend: '', canMessage: '', accounts: '' });
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/companies', { cache: 'no-store' });
+      if (!res.ok) return;
+      const j = await res.json();
+      setDoc(j.doc);
+      onSummary?.(j.summary);
+    } catch {
+      /* الشاشة بتفضل زي ما هي */
+    }
+  }, [onSummary]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // العرض الحي: سحب كل ٤ ثواني طول ما التاب مفتوح. مفيش مفاتيح ولا خدمات برّه —
+  // نفس اللوحة، وقراءة بس.
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => {
+      try {
+        const res = await fetch('/api/live', { cache: 'no-store' });
+        if (!res.ok) return;
+        const j = await res.json();
+        if (alive) {
+          setLive({ events: j.events || [], roles: j.roles || [], head: j.head || null, serverTime: j.serverTime || '' });
+        }
+      } catch {
+        /* الشبكة قطعت — بنسيب آخر حالة زي ما هي */
+      }
+    };
+    void pull();
+    const t = setInterval(pull, 4000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  async function send(url: string, body: any, okMsg?: string) {
+    setBusy(true);
+    setErr('');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) {
+        setErr(String(j?.error || j?.reason || `فشل (${res.status})`));
+        return null;
+      }
+      if (j?.doc) setDoc(j.doc);
+      if (j?.summary) onSummary?.(j.summary);
+      if (okMsg) setErr('');
+      return j;
+    } catch {
+      setErr('مش عارفة أوصل للسيرفر.');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const companies = doc?.companies || [];
+  const jobs = doc?.jobs || [];
+  const decisions = doc?.decisions || [];
+  const openInbox = (doc?.inbox || []).filter((i) => i.status === 'open');
+
+  const activeCompany = companies.find((c) => c.id === openCompany) || null;
+  const activeRole = activeCompany?.roles.find((r) => r.id === openRole) || null;
+
+  const roleJobs = useMemo(
+    () => (activeCompany && activeRole ? jobs.filter((j) => j.companyId === activeCompany.id && j.roleId === activeRole.id) : []),
+    [jobs, activeCompany, activeRole],
+  );
+
+  useEffect(() => {
+    if (!activeRole) return;
+    setLimits({
+      spend: activeRole.limits.spend === null ? '' : String(activeRole.limits.spend),
+      canMessage: activeRole.limits.canMessage.join('، '),
+      accounts: activeRole.limits.accounts.join('، '),
+    });
+    setMemText('');
+    setReport('');
+    setReviewWhy('');
+    setJob({ title: '', brief: '', cost: '' });
+  }, [activeRole?.id]);
+
+  return (
+    <div className="co-wrap">
+      {err && <p className="hint bad">{err}</p>}
+
+      {/* صندوق القرارات — فوق كل حاجة */}
+      <div className="glass settings" style={{ marginBottom: 12 }}>
+        <h2>صندوق القرارات {openInbox.length > 0 ? `(${openInbox.length})` : ''}</h2>
+        <p>كل حاجة الـCOO أو الدور مش قادرين يقرروها بتيجي هنا، سطر لكل واحدة. مفيش حاجة بتتنفّذ وهي مستنية ردك.</p>
+        {openInbox.length === 0 ? (
+          <p className="hint">مفيش حاجة مستنية قرارك دلوقتي.</p>
+        ) : (
+          openInbox.map((item) => {
+            const c = companies.find((x) => x.id === item.companyId);
+            const r = c?.roles.find((x) => x.id === item.roleId);
+            return (
+              <div key={item.id} className="co-inbox-row">
+                <span className="co-inbox-q">
+                  {item.kind === 'limit' ? '⚠ ' : ''}
+                  {item.question}
+                  <span className="co-dim"> {c ? `— ${c.name}` : ''}{r ? ` / ${r.name}` : ''} · {stamp(item.at)}</span>
+                </span>
+                <span className="co-inbox-a">
+                  <input
+                    className="g-input"
+                    placeholder="ردك…"
+                    value={answer[item.id] || ''}
+                    onChange={(e) => setAnswer({ ...answer, [item.id]: e.target.value })}
+                  />
+                  <button
+                    className="btn-sm primary"
+                    disabled={busy || !(answer[item.id] || '').trim()}
+                    onClick={async () => {
+                      const ok = await send('/api/inbox', { action: 'answer', id: item.id, answer: (answer[item.id] || '').trim() });
+                      if (ok) setAnswer({ ...answer, [item.id]: '' });
+                    }}
+                  >
+                    رد
+                  </button>
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* العرض الحي — المرحلة ٢ */}
+      <div className="glass settings" style={{ marginBottom: 12 }}>
+        <h2>
+          العرض الحي <span className="live-dot" aria-hidden="true" />
+          <span className="co-dim">{live ? `آخر سحب ${ago(live.serverTime)}` : 'بيوصل…'}</span>
+        </h2>
+        <p>
+          كل دور وحالته دلوقتي، وكل اللي بيحصل على اللوحة بيتسجل لحظة حدوثه — مش ملخص بعدين. الحالة والحركة
+          بيتسحبوا من اللوحة كل ٤ ثواني.
+        </p>
+
+        {!live || live.roles.length === 0 ? (
+          <p className="hint">مفيش أدوار لسه — أول ما تضيف دور، حالته تظهر هنا.</p>
+        ) : (
+          <div className="live-roles">
+            {live.roles.map((r) => (
+              <div key={r.roleId} className={`live-chip st-${r.state}`}>
+                <b>{r.roleName}</b>
+                <span className="co-dim">{r.companyName}</span>
+                <span className="live-state">{STATE_LABEL[r.state]}</span>
+                {r.jobTitle && <span className="co-dim">{r.jobTitle}</span>}
+                <span className="co-dim mono">{ago(r.lastAt)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="co-sec">آخر اللي حصل</div>
+        {!live || live.events.length === 0 ? (
+          <p className="hint">مفيش حركة لسه.</p>
+        ) : (
+          live.events.slice(0, 14).map((e) => (
+            <div key={e.id} className="live-row">
+              <span className={`live-kind k-${e.kind}`}>{KIND_LABEL[e.kind] || e.kind}</span>
+              <span className="live-text">
+                {e.text}
+                {e.why ? <span className="co-dim"> — {e.why}</span> : null}
+              </span>
+              <span className="co-dim mono">{stamp(e.at)}</span>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* الشركات */}
+      <div className="glass settings" style={{ marginBottom: 12 }}>
+        <h2>الشركات</h2>
+        <p>
+          الشركة وعاء فيه أدوار. كل دور له تعليماته وذاكرته وطابوره وسجل أدائه، وإنستنكت هو الـCOO اللي بيوزّع
+          ويراجع. الموظف هنا دور بيشغّله إنستنكت بتاعك — مش وكيل بحساب لوحده.
+        </p>
+
+        <div className="co-form">
+          <input className="g-input" placeholder="اسم الشركة" value={co.name} onChange={(e) => setCo({ ...co, name: e.target.value })} />
+          <input className="g-input" placeholder="ملاحظة (اختياري)" value={co.note} onChange={(e) => setCo({ ...co, note: e.target.value })} />
+          <button
+            className="btn-sm primary"
+            disabled={busy || !co.name.trim()}
+            onClick={async () => {
+              const ok = await send('/api/companies', { action: 'company.create', name: co.name, note: co.note });
+              if (ok) setCo({ name: '', note: '' });
+            }}
+          >
+            + شركة
+          </button>
+        </div>
+
+        {companies.length === 0 && <p className="hint">لسه مفيش شركات. اكتب اسم أول شركة فوق وابدأ.</p>}
+
+        {companies.map((c) => {
+          const activeRoles = c.roles.filter((r) => !r.archived);
+          const open = c.roles.length > 0 ? c : null;
+          return (
+            <div key={c.id} className={`co-company${c.archived ? ' co-archived' : ''}`}>
+              <button
+                type="button"
+                className="co-company-head"
+                onClick={() => {
+                  setOpenCompany(openCompany === c.id ? null : c.id);
+                  setOpenRole(null);
+                }}
+                aria-expanded={openCompany === c.id}
+              >
+                <span className="co-company-name">{c.name}{c.archived ? ' (مؤرشفة)' : ''}</span>
+                <span className="co-dim mono">{activeRoles.length} دور · {jobs.filter((j) => j.companyId === c.id).length} شغلانة</span>
+              </button>
+              {c.note && openCompany === c.id && <p className="co-note">{c.note}</p>}
+
+              {openCompany === c.id && (
+                <div className="co-company-body">
+                  {activeRoles.length === 0 && c.roles.length === 0 && <p className="hint">مفيش أدوار. ضيف أول دور تحت.</p>}
+
+                  {c.roles.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`co-role${openRole === r.id ? ' on' : ''}${r.archived ? ' co-archived' : ''}`}
+                      onClick={() => setOpenRole(openRole === r.id ? null : r.id)}
+                    >
+                      <span className="co-role-name">{r.name}{r.archived ? ' (مقفول)' : ''}</span>
+                      <span className="co-dim mono">
+                        {r.perf.jobs} شغلانة · {r.perf.accepted} مقبولة · {r.perf.rejected} مرفوضة
+                        {r.limits.spend !== null ? ` · سقف ${r.limits.spend}` : ''}
+                      </span>
+                    </button>
+                  ))}
+
+                  {/* دور جديد */}
+                  <div className="co-form" style={{ marginTop: 8 }}>
+                    <input className="g-input" placeholder="اسم الدور (مثلاً مونتير)" value={role.name} onChange={(e) => setRole({ ...role, name: e.target.value })} />
+                    <input className="g-input" placeholder="سقف صرف للشغلانة (اختياري)" inputMode="decimal" dir="ltr" value={role.spend} onChange={(e) => setRole({ ...role, spend: e.target.value })} />
+                    <button
+                      className="btn-sm"
+                      disabled={busy || !role.name.trim()}
+                      onClick={async () => {
+                        const ok = await send('/api/companies', {
+                          action: 'role.add',
+                          companyId: c.id,
+                          name: role.name,
+                          instructions: role.instructions,
+                          limits: { spend: role.spend === '' ? null : Number(role.spend) },
+                        });
+                        if (ok) setRole({ name: '', instructions: '', spend: '' });
+                      }}
+                    >
+                      + دور
+                    </button>
+                  </div>
+                  <textarea
+                    className="co-textarea"
+                    placeholder="تعليمات الدور: بيعمل إيه، بأي أسلوب، وإيه اللي مش من شغله"
+                    value={role.instructions}
+                    onChange={(e) => setRole({ ...role, instructions: e.target.value })}
+                  />
+
+                  <div className="co-row-actions">
+                    <button
+                      className="btn-sm"
+                      disabled={busy}
+                      onClick={() => void send('/api/companies', { action: 'company.archive', companyId: c.id, archived: !c.archived })}
+                    >
+                      {c.archived ? 'رجّع الشركة' : 'أرشف الشركة'}
+                    </button>
+                    <button
+                      className="btn-sm danger"
+                      disabled={busy}
+                      onClick={async () => {
+                        const sure = window.confirm(`مسح «${c.name}» نهائي: أدوارها وشغلانياتها وصندوق قراراتها وسجل قراراتها هيمسحوا. التاريخ ده مش هيرجع.`);
+                        if (sure) await send('/api/companies', { action: 'company.purge', companyId: c.id });
+                      }}
+                    >
+                      امسح الشركة
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* تفاصيل الدور */}
+              {openCompany === c.id && activeRole && activeRole.id === openRole && (
+                <div className="co-role-body">
+                  <div className="co-sec">تعليمات الدور</div>
+                  <textarea
+                    className="co-textarea"
+                    value={activeRole.instructions}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDoc((d) =>
+                        d
+                          ? { ...d, companies: d.companies.map((x) => (x.id === c.id ? { ...x, roles: x.roles.map((rr) => (rr.id === activeRole.id ? { ...rr, instructions: v } : rr)) } : x)) }
+                          : d,
+                      );
+                    }}
+                  />
+                  <button
+                    className="btn-sm"
+                    disabled={busy}
+                    onClick={() => void send('/api/companies', { action: 'role.update', companyId: c.id, roleId: activeRole.id, instructions: activeRole.instructions })}
+                  >
+                    احفظ التعليمات
+                  </button>
+
+                  <div className="co-sec">الحدود</div>
+                  <div className="co-form">
+                    <input className="g-input" dir="ltr" inputMode="decimal" placeholder="سقف الصرف" value={limits.spend} onChange={(e) => setLimits({ ...limits, spend: e.target.value })} />
+                    <input className="g-input" placeholder="مين يقدر يبعت له (مفصولة بفاصلة)" value={limits.canMessage} onChange={(e) => setLimits({ ...limits, canMessage: e.target.value })} />
+                    <input className="g-input" placeholder="أنهي حسابات يلمسها" value={limits.accounts} onChange={(e) => setLimits({ ...limits, accounts: e.target.value })} />
+                    <button
+                      className="btn-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        void send('/api/companies', {
+                          action: 'role.update',
+                          companyId: c.id,
+                          roleId: activeRole.id,
+                          limits: {
+                            spend: limits.spend === '' ? null : Number(limits.spend),
+                            canMessage: limits.canMessage.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
+                            accounts: limits.accounts.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
+                          },
+                        })
+                      }
+                    >
+                      احفظ الحدود
+                    </button>
+                  </div>
+                  <p className="hint">السقف بيتنفّذ على السيرفر: أي شغلانة تعدّيه ما بتشتغلش، وبتروح لصندوق القرارات.</p>
+
+                  <div className="co-sec">ذاكرة الدور ({activeRole.memory.length})</div>
+                  <div className="co-form">
+                    <input className="g-input" placeholder="حاجة الدور يفتكرها" value={memText} onChange={(e) => setMemText(e.target.value)} />
+                    <button
+                      className="btn-sm"
+                      disabled={busy || !memText.trim()}
+                      onClick={async () => {
+                        const ok = await send('/api/companies', { action: 'role.memory.add', companyId: c.id, roleId: activeRole.id, text: memText });
+                        if (ok) setMemText('');
+                      }}
+                    >
+                      + ذكرى
+                    </button>
+                  </div>
+                  {activeRole.memory.map((m) => (
+                    <div key={m.id} className="co-mem">
+                      <span>{m.text}</span>
+                      <button
+                        className="iconbtn"
+                        title="امسح"
+                        disabled={busy}
+                        onClick={() => void send('/api/companies', { action: 'role.memory.remove', companyId: c.id, roleId: activeRole.id, memoryId: m.id })}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="co-sec">طابور الدور</div>
+                  {roleJobs.length === 0 && <p className="hint">مفيش شغل على الدور ده.</p>}
+                  {roleJobs.map((j) => (
+                    <div key={j.id} className="co-job">
+                      <div className="co-job-head">
+                        <b>{j.title}</b>
+                        <span className={`co-badge s-${j.status}`}>{STATUS_LABEL[j.status]}</span>
+                        <span className="co-dim mono">{stamp(j.createdAt)}{j.cost !== null ? ` · ${j.cost} ج.م` : ''}</span>
+                      </div>
+                      {j.brief && <p className="co-dim">{j.brief}</p>}
+                      {j.report && <pre className="co-report">{j.report}</pre>}
+                      {j.review && <p className="co-dim">مراجعة: {j.review.verdict === 'accepted' ? 'اتقبلت' : 'اترفضت'} — {j.review.why}</p>}
+                      {j.status === 'queued' && (
+                        <div className="co-form">
+                          <input className="g-input" placeholder="تقرير اللي رجع من الدور" value={report} onChange={(e) => setReport(e.target.value)} />
+                          <button
+                            className="btn-sm"
+                            disabled={busy || !report.trim()}
+                            onClick={async () => {
+                              const ok = await send('/api/companies/jobs', { action: 'job.deliver', jobId: j.id, report });
+                              if (ok) setReport('');
+                            }}
+                          >
+                            سجّل التقرير
+                          </button>
+                        </div>
+                      )}
+                      {j.status === 'delivered' && (
+                        <div className="co-form">
+                          <input className="g-input" placeholder="سبب المراجعة" value={reviewWhy} onChange={(e) => setReviewWhy(e.target.value)} />
+                          <button
+                            className="btn-sm primary"
+                            disabled={busy || !reviewWhy.trim()}
+                            onClick={async () => {
+                              const ok = await send('/api/companies/jobs', { action: 'job.review', jobId: j.id, verdict: 'accepted', why: reviewWhy });
+                              if (ok) setReviewWhy('');
+                            }}
+                          >
+                            اتقبل
+                          </button>
+                          <button
+                            className="btn-sm"
+                            disabled={busy || !reviewWhy.trim()}
+                            onClick={async () => {
+                              const ok = await send('/api/companies/jobs', { action: 'job.review', jobId: j.id, verdict: 'rejected', why: reviewWhy });
+                              if (ok) setReviewWhy('');
+                            }}
+                          >
+                            اترفض
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  <div className="co-sec">سجل الدور — لحظة بلحظة</div>
+                  {(() => {
+                    const mine = (live?.events || []).filter((e) => e.roleId === activeRole.id);
+                    if (mine.length === 0) return <p className="hint">مفيش حركة على الدور ده لسه.</p>;
+                    return mine.slice(0, 30).map((e) => (
+                      <div key={e.id} className="live-row">
+                        <span className={`live-kind k-${e.kind}`}>{KIND_LABEL[e.kind] || e.kind}</span>
+                        <span className="live-text">
+                          {e.text}
+                          {e.why ? <span className="co-dim"> — {e.why}</span> : null}
+                        </span>
+                        <span className="co-dim mono">{stamp(e.at)}</span>
+                      </div>
+                    ));
+                  })()}
+
+                  <div className="co-sec">شغلانة جديدة على الدور</div>
+                  <div className="co-form">
+                    <input className="g-input" placeholder="عنوان الشغلانة" value={job.title} onChange={(e) => setJob({ ...job, title: e.target.value })} />
+                    <input className="g-input" dir="ltr" inputMode="decimal" placeholder="تكلفة مقدّرة (اختياري)" value={job.cost} onChange={(e) => setJob({ ...job, cost: e.target.value })} />
+                  </div>
+                  <textarea className="co-textarea" placeholder="تفاصيل الشغلانة" value={job.brief} onChange={(e) => setJob({ ...job, brief: e.target.value })} />
+                  <button
+                    className="btn-sm primary"
+                    disabled={busy || !job.title.trim()}
+                    onClick={async () => {
+                      const ok = await send('/api/companies/jobs', {
+                        action: 'job.create',
+                        companyId: c.id,
+                        roleId: activeRole.id,
+                        title: job.title,
+                        brief: job.brief,
+                        cost: job.cost === '' ? null : Number(job.cost),
+                      });
+                      if (ok) setJob({ title: '', brief: '', cost: '' });
+                    }}
+                  >
+                    وزّع الشغلانة
+                  </button>
+
+                  <div className="co-row-actions" style={{ marginTop: 10 }}>
+                    <button
+                      className="btn-sm"
+                      disabled={busy}
+                      onClick={() => void send('/api/companies', { action: 'role.archive', companyId: c.id, roleId: activeRole.id, archived: !activeRole.archived })}
+                    >
+                      {activeRole.archived ? 'رجّع الدور' : 'افصل الدور (بيحفظ تاريخه)'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* سجل القرارات */}
+      <div className="glass settings">
+        <h2>سجل القرارات</h2>
+        <p>كل قرار خده إنستنكت في البورد: عمل إيه، ليه، ولمس إيه. اللي مكتوب جنبه «قابل للتراجع» ينفع يترجع، والباقي لأ.</p>
+        {decisions.length === 0 && <p className="hint">لسه مفيش قرارات مسجلة.</p>}
+        {decisions.slice(0, 40).map((d) => (
+          <div key={d.id} className={`co-dec${d.undoneAt ? ' co-undone' : ''}`}>
+            <div className="co-dec-head">
+              <span className={`co-badge ${d.actor === 'instinct' ? 's-instinct' : 's-user'}`}>{d.actor === 'instinct' ? 'إنستنكت' : 'أنت'}</span>
+              <b>{d.action}</b>
+              <span className="co-dim mono">{stamp(d.at)}</span>
+            </div>
+            <div className="co-dim">ليه: {d.why}</div>
+            <div className="co-dim">لمس: {d.touched}</div>
+            {d.undoneAt ? (
+              <div className="co-dim">اتّرجع في {stamp(d.undoneAt)}</div>
+            ) : d.undoable ? (
+              <button
+                className="btn-sm"
+                disabled={busy}
+                onClick={async () => {
+                  const sure = window.confirm('ترجع القرار ده؟ الحالة هترجع زي ما كانت قبل ما يتاخد.');
+                  if (sure) await send('/api/decisions', { action: 'undo', id: d.id });
+                }}
+              >
+                تراجع
+              </button>
+            ) : (
+              <div className="co-dim">مش قابل للتراجع</div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
