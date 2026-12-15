@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { checkPassword, getAuth, sessionValue, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth';
+import { checkPassword, getAuth, sessionValue, setPassword, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth';
+import { demoMode } from '@/lib/demo';
 import { callerIp, rateClear, rateHit } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,16 @@ export async function POST(req: Request) {
     password = String((await req.json())?.password ?? '');
   } catch {
     password = '';
+  }
+  // الديمو: كلمة السر اللي الديمو بيعلنها هي اللي بتشتغل، مهما حصل قبل كده.
+  // أي نشر أو إعادة تصفير فشل في تثبيتها كان بيخلي الزائر ياخد «كلمة سر غلط»
+  // وهو ماسك الكلمة اللي الصفحة بتنشرها. هنا بنثبّتها قبل الفحص — عملية
+  // متكررة وآمنة، وفي وضع الديمو بس.
+  if (demoMode() && password.length > 0) {
+    const announced = process.env.DEMO_PASSWORD || '';
+    if (announced && password === announced && !(await checkPassword(announced).catch(() => false))) {
+      await setPassword(announced, String(process.env.DEMO_OWNER || '').trim() || undefined).catch(() => {});
+    }
   }
   const ok = password.length > 0 && (await checkPassword(password));
   if (!ok) {
