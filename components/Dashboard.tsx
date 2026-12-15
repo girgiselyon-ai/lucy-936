@@ -153,6 +153,8 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   // الشركات: العدد وحاجات مستنية قرار صاحب اللوحة — بيتقرا مرة عند الفتح
   const [coStat, setCoStat] = useState<{ companies: number; open: number; jobs: number } | null>(null);
   // الشركات نفسها (مش العدد بس): الكوزموس بيرسمها كأجسام
+  // الكوزموس: أنهي شركة/دور اتفتح من الدوسة على الجسم
+  const [coFocus, setCoFocus] = useState<{ companyId?: string; roleId?: string } | null>(null);
   const [coDoc, setCoDoc] = useState<{ companies: Array<{ id: string; name: string; archived?: boolean; roles?: Array<{ id: string; name: string; archived?: boolean }> }> } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -1303,6 +1305,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               onPick={(s2) => {
                 if (!s2) return;
                 if (s2.companyId) {
+                  setCoFocus({ companyId: s2.companyId, roleId: s2.jobId });
                   setView('companies');
                   return;
                 }
@@ -1588,6 +1591,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                 onMemory={(id) => setMemOpen(id)}
                 onPick={(s2) => {
                   if (s2.companyId) {
+                    setCoFocus({ companyId: s2.companyId, roleId: s2.jobId });
                     setCosmosSel(null);
                     setCosmosMode(false);
                     setView('companies');
@@ -1826,7 +1830,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
         {view === 'start' && <Start owner={owner} onDone={() => { setView('projects'); void (async () => { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j?.state) setBoard(j.state); } })(); }} />}
 
         {view === 'companies' && (
-          <Companies demo={demo} onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
+          <Companies demo={demo} focus={coFocus} onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
         )}
 
         {view === 'office' && (

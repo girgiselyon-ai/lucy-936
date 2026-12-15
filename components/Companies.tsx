@@ -139,13 +139,25 @@ const stamp = (iso?: string) => {
   return d.toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 
-export default function Companies({ onSummary, demo = false }: { onSummary?: (s: any) => void; demo?: boolean }) {
+export default function Companies({ onSummary, demo = false, focus = null }: { onSummary?: (s: any) => void; demo?: boolean; focus?: { companyId?: string; roleId?: string } | null }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [live, setLive] = useState<{ events: LiveEvent[]; roles: RoleLive[]; head: string | null; serverTime: string } | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [openCompany, setOpenCompany] = useState<string | null>(null);
   const [openRole, setOpenRole] = useState<string | null>(null);
+  // الكوزموس: الدوسة على شركة أو دور بتفتح التاب على الشركة/الدور ده بالظبط
+  useEffect(() => {
+    if (!focus?.companyId) return;
+    setOpenCompany(focus.companyId);
+    setOpenRole(focus.roleId || null);
+    if (focus.roleId) {
+      const t = setTimeout(() => {
+        document.getElementById(`co-role-${focus.roleId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 180);
+      return () => clearTimeout(t);
+    }
+  }, [focus]);
 
   // forms — كلها فاضية، المستخدم هو اللي بيكتب
   const [co, setCo] = useState({ name: '', note: '' });
@@ -400,6 +412,7 @@ export default function Companies({ onSummary, demo = false }: { onSummary?: (s:
                   {c.roles.map((r) => (
                     <button
                       key={r.id}
+                      id={`co-role-${r.id}`}
                       type="button"
                       className={`co-role${openRole === r.id ? ' on' : ''}${r.archived ? ' co-archived' : ''}`}
                       onClick={() => setOpenRole(openRole === r.id ? null : r.id)}
