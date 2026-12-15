@@ -161,7 +161,8 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
       .then((j) => {
         if (!alive) return;
         if (j?.summary) setCoStat(j.summary);
-        if (Array.isArray(j?.companies)) setCoDoc({ companies: j.companies });
+        const cos = Array.isArray(j?.companies) ? j.companies : j?.doc?.companies;
+        if (Array.isArray(cos)) setCoDoc({ companies: cos });
       })
       .catch(() => {});
     return () => {
