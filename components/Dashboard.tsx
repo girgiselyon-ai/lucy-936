@@ -1352,6 +1352,20 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             </button>
           </div>
 
+          {(() => {
+            const info = planetStat('goals', board, railStats);
+            return (
+              <button
+                className={`railcard glass${view === 'goals' ? ' on' : ''}${info.wired ? '' : ' closed'}`}
+                onClick={() => setView('goals')}
+                aria-current={view === 'goals' ? 'page' : undefined}
+                title={`الأهداف — ${info.stat}`}
+              >
+                <span className="rc-top"><span className="rc-glyph">✦</span><span className="rc-name">الأهداف</span></span>
+                <span className="rc-stat">{info.stat}</span>
+              </button>
+            );
+          })()}
           {(
             <button
               className={`railcard glass${view === 'companies' ? ' on' : ''}`}
@@ -1380,7 +1394,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               <span className="rc-stat">{coStat === null ? 'الشركات كمكان' : `${coStat.companies} أوضة`}</span>
             </button>
           )}
-          {PLANETS.map((pl) => {
+          {PLANETS.filter((p) => p.id !== 'goals').map((pl) => {
             const info = planetStat(pl.id, board, railStats);
             return (
               <Fragment key={pl.id}>
