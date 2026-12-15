@@ -1796,7 +1796,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
         {view === 'start' && <Start owner={owner} onDone={() => { setView('projects'); void (async () => { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j?.state) setBoard(j.state); } })(); }} />}
 
         {view === 'companies' && (
-          <Companies onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
+          <Companies demo={demo} onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
         )}
 
         {view === 'office' && (

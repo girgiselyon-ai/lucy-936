@@ -139,7 +139,7 @@ const stamp = (iso?: string) => {
   return d.toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 
-export default function Companies({ onSummary }: { onSummary?: (s: any) => void }) {
+export default function Companies({ onSummary, demo = false }: { onSummary?: (s: any) => void; demo?: boolean }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [live, setLive] = useState<{ events: LiveEvent[]; roles: RoleLive[]; head: string | null; serverTime: string } | null>(null);
   const [err, setErr] = useState('');
@@ -198,6 +198,11 @@ export default function Companies({ onSummary }: { onSummary?: (s: any) => void 
   }, []);
 
   async function send(url: string, body: any, okMsg?: string) {
+    // الديمو للعرض بس: مفيش كتابة، والرسالة واضحة بدل ما السيرفر يرد 403
+    if (demo) {
+      setErr('ده ديمو — البيانات للعرض بس، مش هتتحفظ.');
+      return null;
+    }
     setBusy(true);
     setErr('');
     try {
@@ -251,6 +256,12 @@ export default function Companies({ onSummary }: { onSummary?: (s: any) => void 
 
   return (
     <div className="co-wrap">
+      {demo && (
+        <p className="co-demo-note">
+          دي <b>بيانات عرض</b> في الديمو — ٣ شركات بموظفينهم كاملة، والكتابة مقفولة. على لوحتك،
+          الشركات والأدوار بتبقى بتاعتك إنت وإنستنكتك هو اللي بيملاها.
+        </p>
+      )}
       {err && <p className="hint bad">{err}</p>}
 
       {/* صندوق القرارات — فوق كل حاجة */}
