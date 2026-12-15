@@ -27,13 +27,18 @@ export async function POST(req: Request) {
   // أي نشر أو إعادة تصفير فشل في تثبيتها كان بيخلي الزائر ياخد «كلمة سر غلط»
   // وهو ماسك الكلمة اللي الصفحة بتنشرها. هنا بنثبّتها قبل الفحص — عملية
   // متكررة وآمنة، وفي وضع الديمو بس.
-  if (demoMode() && password.length > 0) {
-    const announced = process.env.DEMO_PASSWORD || '';
-    if (announced && password === announced && !(await checkPassword(announced).catch(() => false))) {
+  const given = password.trim();
+  if (demoMode() && given) {
+    // القيمة في متغيرات البيئة ممكن يكون معاها مسافة أو سطر جديد من النسخ واللزق،
+    // فالمقارنة والتثبيت بيتم على القيمة من غير فراغات على الطرفين.
+    const announced = (process.env.DEMO_PASSWORD || '').trim();
+    if (announced && given === announced && !(await checkPassword(announced).catch(() => false))) {
       await setPassword(announced, String(process.env.DEMO_OWNER || '').trim() || undefined).catch(() => {});
     }
   }
-  const ok = password.length > 0 && (await checkPassword(password));
+  const ok =
+    password.length > 0 &&
+    ((await checkPassword(password)) || (given !== password && (await checkPassword(given))));
   if (!ok) {
     return NextResponse.json({ error: 'wrong password' }, { status: 401 });
   }

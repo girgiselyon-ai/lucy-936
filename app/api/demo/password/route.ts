@@ -17,7 +17,7 @@ export async function GET() {
   if (!demoMode()) {
     return NextResponse.json({ error: 'not a demo' }, { status: 404 });
   }
-  const password = process.env.DEMO_PASSWORD || '';
+  const password = (process.env.DEMO_PASSWORD || '').trim();
   if (!password) {
     return NextResponse.json({ error: 'demo password not set' }, { status: 503 });
   }
