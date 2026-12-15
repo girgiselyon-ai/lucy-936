@@ -27,6 +27,8 @@ import Strip14 from './Strip14';
 import ExpensesPlanet from './Expenses';
 import Companies from './Companies';
 import Office3D from './Office3D';
+import Start from './Start';
+import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
 import { colorForProject, daysSince, ageLabel } from '@/lib/colors';
 import { BOARD_TZ, CREDIT, creditLine } from '@/lib/board-config';
@@ -107,6 +109,10 @@ function WhyPanel({
   );
 }
 
+const TEMPLATE_REPO = 'https://github.com/girgiselyon-ai/lucy-936';
+// The newest published template release. Bumped by hand when the template ships.
+const TEMPLATE_RELEASE = 'v1.5.4';
+
 export default function Dashboard({ owner, demo = false }: { owner: string; demo?: boolean }) {
   const [board, setBoard] = useState<Board | null>(null);
   const [loadErr, setLoadErr] = useState(false);
@@ -120,22 +126,6 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, []);
   const clockTime = new Intl.DateTimeFormat('en-GB', { timeZone: BOARD_TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(nowTick);
   const clockDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: BOARD_TZ, weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(nowTick);
-
-  // الشركات: العدد وحاجات مستنية قرار صاحب اللوحة — بيتقرا مرة عند الفتح
-  const [coStat, setCoStat] = useState<{ companies: number; open: number; jobs: number } | null>(null);
-  useEffect(() => {
-    if (demo) return;
-    let alive = true;
-    fetch('/api/companies', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (alive && j?.summary) setCoStat(j.summary);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [demo]);
 
   // تنبيه النسخة الجديدة: بيتقرا مرة واحدة لما اللوحة تفتح، وبس لو قفل الهوية شغال.
   const [notice, setNotice] = useState<{ current: string; latest: string; oneLine: string; publishedAt: string | null; steps: string[] } | null>(null);
@@ -154,6 +144,21 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           publishedAt: j.publishedAt ? String(j.publishedAt) : null,
           steps: Array.isArray(j.steps) ? (j.steps as any[]).map((x) => String(x)) : [],
         });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  // الشركات: العدد وحاجات مستنية قرار صاحب اللوحة — بيتقرا مرة عند الفتح
+  const [coStat, setCoStat] = useState<{ companies: number; open: number; jobs: number } | null>(null);
+  useEffect(() => {
+    if (demo) return;
+    let alive = true;
+    fetch('/api/companies', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j?.summary) setCoStat(j.summary);
       })
       .catch(() => {});
     return () => {
@@ -197,12 +202,24 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, [noticeOpen]);
 
   const [savedAt, setSavedAt] = useState('');
-  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office'>('cosmos');
+  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start'>('cosmos');
   // a view can be opened directly, so a link can land on مصاريف or any planet
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('view');
-    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'companies' | 'office');
+    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start');
   }, []);
+  // لوحة جديدة تمامًا: أول حاجة يشوفها شاشة البداية، مرة واحدة بس.
+  // لازم تفضل مع باقي الـhooks فوق أي early return، وإلا ترتيب الـhooks بيتلخبط.
+  const [startSeen, setStartSeen] = useState(false);
+  useEffect(() => {
+    if (startSeen || !board || demo) return;
+    const empty = (board.projects || []).length === 0 && (board.memories || []).length === 0;
+    if (empty) {
+      setStartSeen(true);
+      setView('start');
+    }
+  }, [board, demo, startSeen]);
+
   const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState<Status[]>([]);
@@ -714,6 +731,12 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
 
   // «ابدأ من هنا»: one click picks the smallest ready task and opens it where it lives
   function startHere() {
+    // لوحة جديدة وفاضية: «ابدأ من هنا» بيفتح شاشة البداية بدل تاب فاضي
+    const empty = board ? (board.projects || []).length === 0 && (board.memories || []).length === 0 : false;
+    if (empty) {
+      setView('start');
+      return;
+    }
     const pick = board ? pickStart(board, owner) : null;
     if (!pick) {
       // nothing is ready: still open something real, so the card is never a dead click
@@ -1291,6 +1314,36 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
         )}
 
         <nav className="rail" aria-label="أقسام اللوحة">
+          <div className="entry-cards">
+            <button className="entry-card" onClick={() => setView('projects')} title="الشغل اللي ماشي دلوقتي">
+              <span>
+                <span className="entry-name">بيحصل دلوقتي</span>
+                <span className="entry-sub">تاسكات شغالة + وكلاء بيشتغلوا</span>
+              </span>
+              <span className="entry-num mono">{stats.open + (board.agentsLive || []).filter((a) => a.state === 'running').length}</span>
+            </button>
+            <button
+              className="entry-card"
+              onClick={() => setView((coStat?.open || 0) > 0 ? 'companies' : 'governance')}
+              title="اللي مستني كلمة منك"
+            >
+              <span>
+                <span className="entry-name">مستني منك</span>
+                <span className="entry-sub">ملاحظات + قرارات شركات + تصحيحات ذاكرة</span>
+              </span>
+              <span className="entry-num mono">
+                {(board.notes || []).filter((n) => n.status === 'open').length + (coStat?.open || 0) + (stats.pendingMem || 0)}
+              </span>
+            </button>
+            <button className="entry-card" onClick={() => setView('goals')} title="الأهداف والاتجاه">
+              <span>
+                <span className="entry-name">الصورة الكبيرة</span>
+                <span className="entry-sub">الأهداف واللي جاي</span>
+              </span>
+              <span className="entry-num mono">{railStats.goalsCount}</span>
+            </button>
+          </div>
+
           {PLANETS.map((pl) => {
             const info = planetStat(pl.id, board, railStats);
             return (
@@ -1411,12 +1464,13 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
         )}
 
         {view !== 'cosmos' && (
-          <aside className="panel" role="region" aria-label={view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}>
+          <aside className="panel" role="region" aria-label={view === 'start' ? 'ابدأ' : view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}>
             <div className="panel-bar">
               <button className="iconbtn" title="اقفل البانل وارجع للكوزموس" onClick={() => setView('cosmos')}>×</button>
-              <span className="panel-title">{view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}</span>
+              <span className="panel-title">{view === 'start' ? 'ابدأ' : view === 'companies' ? 'الشركات' : view === 'office' ? 'المكتب 3D' : PLANETS.find((x) => x.id === view)?.name || 'الإعدادات'}</span>
             </div>
             <div className="panel-body" ref={panelBodyRef}>
+        <PlanetWhy view={view} />
         {save === 'error' && <div className="banner">آخر تعديل مش اتحفظ على السيرفر. <button className="btn-sm" onClick={() => setEditVersion((v) => v + 1)}>جرّب تحفظ تاني</button></div>}
 
         {view === 'files' && (
@@ -1739,11 +1793,21 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           </>
         )}
 
+        {view === 'start' && <Start owner={owner} onDone={() => { setView('projects'); void (async () => { const r = await fetch('/api/state', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j?.state) setBoard(j.state); } })(); }} />}
+
         {view === 'companies' && (
           <Companies onSummary={(sm) => setCoStat({ companies: sm.companies, open: sm.open, jobs: sm.jobs })} />
         )}
 
-        {view === 'office' && <Office3D />}
+        {view === 'office' && (
+          <Office3D
+            cosmos={PLANETS.map((pl) => {
+              const info = planetStat(pl.id, board, railStats);
+              return { id: pl.id, name: pl.name, glyph: pl.glyph, stat: info.stat, wired: info.wired };
+            })}
+            onOpen={(id) => setView(id as PlanetId)}
+          />
+        )}
 
         {view === 'settings' && (
           <>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Orbits } from './Cosmos';
 
 /**
  * المكتب 3D — المرحلة ٣.
@@ -74,13 +75,17 @@ function deskSpot(i: number, total: number) {
   return { x, y };
 }
 
-export default function Office3D() {
+/** الكوزموس جنب المكتب: نفس الكواكب ونفس الأرقام اللي في الشريط، بتتحدث مع المكتب. */
+export type CosmosRow = { id: string; name: string; glyph: string; stat: string; wired: boolean };
+
+export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onOpen?: (id: string) => void } = {}) {
   const [doc, setDoc] = useState<{ companies: Company[] } | null>(null);
   const [live, setLive] = useState<{ roles: RoleLive[]; events: LiveEvent[] } | null>(null);
   const [companyId, setCompanyId] = useState<string>('');
   const [roleId, setRoleId] = useState<string>('');
   const [tilt, setTilt] = useState(56);
   const [spin, setSpin] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [err, setErr] = useState('');
   const drag = useRef<{ x: number; y: number; tilt: number; spin: number } | null>(null);
 
@@ -146,10 +151,43 @@ export default function Office3D() {
   const onPointerUp = () => {
     drag.current = null;
   };
+  // عجلة الماوس بتقرّب وتبعّد، والضغط على مكتب بيقرّب عليه
+  const onWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    setZoom((z) => Math.max(0.75, Math.min(1.6, z - e.deltaY * 0.0012)));
+  };
+  const focusRole = (id: string) => {
+    setRoleId((cur) => (cur === id ? '' : id));
+    setZoom((z) => (roleId === id ? 1 : Math.min(1.45, Math.max(1.05, z))));
+  };
+
+  const cosmosCol = cosmos && cosmos.length > 0 && (
+    <aside className="of-cosmos glass settings" aria-label="الكوزموس جنب المكتب">
+      <h2>الكوزموس</h2>
+      <p className="co-dim">نفس اللوحة، من فوق: الكواكب وأرقامها بتتحدث مع المكتب في نفس اللحظة.</p>
+      <div className="of-orbits">
+        <Orbits wired={cosmos.map((c) => c.wired)} />
+      </div>
+      {cosmos.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className={`of-crow${c.wired ? '' : ' closed'}`}
+          onClick={() => onOpen?.(c.id)}
+          title={`${c.name} — ${c.stat}`}
+        >
+          <span className="of-cglyph">{c.glyph}</span>
+          <span className="of-cname">{c.name}</span>
+          <span className="co-dim mono">{c.stat}</span>
+        </button>
+      ))}
+    </aside>
+  );
 
   return (
     <div className="of-wrap">
       {err && <p className="hint bad">{err}</p>}
+      <div className={cosmosCol ? 'of-split' : ''}>
 
       <div className="glass settings" style={{ marginBottom: 12 }}>
         <h2>مكتب الشركات — 3D</h2>
@@ -185,9 +223,11 @@ export default function Office3D() {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
+              onWheel={onWheel}
               role="presentation"
             >
-              <div className="of-room" style={{ transform: `rotateX(${tilt}deg) rotateZ(${spin}deg)` }}>
+              <div className="of-stars" aria-hidden="true" />
+              <div className="of-room" style={{ transform: `rotateX(${tilt}deg) rotateZ(${spin}deg) scale(${zoom})` }}>
                 <div className="of-floor" aria-hidden="true" />
                 <div className="of-wall" aria-hidden="true" />
                 {active.roles.length === 0 && <p className="of-empty">الأوضة فاضية — مفيش أدوار في الشركة دي لسه.</p>}
@@ -201,7 +241,7 @@ export default function Office3D() {
                       type="button"
                       className={`of-desk st-${state}${roleId === r.id ? ' on' : ''}`}
                       style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                      onClick={() => setRoleId(roleId === r.id ? '' : r.id)}
+                      onClick={() => focusRole(r.id)}
                       onPointerDown={(e) => e.stopPropagation()}
                       title={`${r.name} — ${STATE_LABEL[state]}`}
                     >
@@ -217,7 +257,7 @@ export default function Office3D() {
                   );
                 })}
               </div>
-              <div className="of-hint">اسحب بالموس أو بإيدك تلف الأوضة</div>
+              <div className="of-hint">اسحب تلف الأوضة · عجلة الماوس تقرّب · اضغط على مكتب تقرّب عليه</div>
             </div>
 
             <div className="of-legend">
@@ -270,6 +310,8 @@ export default function Office3D() {
             )}
           </>
         )}
+      </div>
+      {cosmosCol}
       </div>
     </div>
   );
