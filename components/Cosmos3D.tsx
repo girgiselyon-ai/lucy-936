@@ -371,6 +371,8 @@ function buildNodes(board: Board, spend?: SpendView | null, companies?: CosmosCo
       tone: ci % 2 === 0 ? GOLD_TONE : VIOLET_TONE,
       size: 0.62 + Math.min(0.3, roles.length * 0.05),
       dust: 0,
+      // اسم الشركة بيتكتب دايمًا، زي اسم القلب: الشركة جسم أساسي مش تفصيلة
+      labelCore: true,
       sel: { projectId: `company:${c.id}`, companyId: c.id },
       host: 0,
       ring,
