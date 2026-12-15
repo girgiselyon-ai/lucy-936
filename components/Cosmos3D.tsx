@@ -390,7 +390,7 @@ function buildNodes(board: Board, spend?: SpendView | null, companies?: CosmosCo
         size: 0.1,
         sel: { projectId: `company:${c.id}`, companyId: c.id, jobId: r.id },
         host: bodyIndex,
-        radius: 1.25 + ri * 0.3,
+        radius: 2.4 + ri * 0.55,
         tiltA: (jr() - 0.5) * 1.7,
         tiltB: (jr() - 0.5) * 1.7,
         phase0: (ri / Math.max(roles.length, 1)) * Math.PI * 2,
@@ -1399,6 +1399,18 @@ export default function Cosmos3D({
       // a file moon is drawn on top of what it crosses, so a click on it opens the file
       let nearFile: (typeof st.hits)[number] | null = null;
       let nearD = 13;
+      // دور على شركة: أقمار صغيرة حول جسم الشركة، لازم تكسب على جسم الشركة نفسها
+      let nearJob: (typeof st.hits)[number] | null = null;
+      let nearJobD = 16;
+      for (const h of st.hits) {
+        if (!h.sel?.jobId) continue;
+        const d = Math.hypot(h.x - x, h.y - y);
+        if (d <= nearJobD) {
+          nearJobD = d;
+          nearJob = h;
+        }
+      }
+      if (nearJob) return nearJob;
       for (const h of st.hits) {
         if (!h.sel?.fileId) continue;
         const d = Math.hypot(h.x - x, h.y - y);
