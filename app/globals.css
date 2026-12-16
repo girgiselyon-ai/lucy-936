@@ -3129,12 +3129,12 @@ select:-webkit-autofill {
 .plan-meta { display: none; }
 .plan-state { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-2); white-space: nowrap; }
 .plan-state.st-built { color: var(--green); border-color: var(--green); background: rgba(126, 226, 168, 0.1); }
-.plan-state.st-in_progress { color: var(--amber); border-color: var(--amber); background: rgba(255, 157, 157, 0.08); }
+.plan-state.st-in_progress { color: var(--gold); border-color: var(--gold); background: rgba(237, 201, 135, 0.1); }
 .plan-state.st-paper { color: var(--blue); border-color: var(--line-2); }
 .plan-foot { font-size: 11px; line-height: 1.9; color: var(--muted); margin: 0; }
 :root[data-theme='dark'] .plan-head-main h3 { color: var(--gold); }
 :root[data-theme='light'] .plan-state.st-built { background: rgba(63, 115, 85, 0.1); }
-:root[data-theme='light'] .plan-state.st-in_progress { background: rgba(141, 97, 34, 0.1); }
+:root[data-theme='light'] .plan-state.st-in_progress { color: var(--amber); border-color: var(--amber); background: rgba(141, 97, 34, 0.1); }
 @media (max-width: 720px) {
   .plan-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-row { grid-template-columns: minmax(0, 1fr) 92px; }
