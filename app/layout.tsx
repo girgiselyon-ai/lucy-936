@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 import EdgeFade from '../components/EdgeFade';
+import PwaRegister from '../components/PwaRegister';
 import { BOARD_TZ, boardTitle } from '@/lib/board-config';
 import { getOwnerName } from '@/lib/owner';
 import { DEMO_BANNER, demoMode } from '@/lib/demo';
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: boardTitle(owner),
     description: 'لوحة شغل خاصة',
     robots: { index: false, follow: false, nocache: true },
+    manifest: '/manifest.webmanifest',
     icons: {
       icon: [
         { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
@@ -51,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
         {children}
         <EdgeFade />
+        <PwaRegister />
       </body>
     </html>
   );
