@@ -3241,3 +3241,14 @@ select:-webkit-autofill {
 .co-badge.s-sim { background: #b98a2a22; color: #e0b451; border-color: #b98a2a66; }
 .co-sim-toggle { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); line-height: 1.8; margin: 4px 0 10px; }
 .co-sim-toggle input { margin-top: 4px; accent-color: #c9a227; }
+
+/* تاب القواعد */
+.rules-wrap { display: flex; flex-direction: column; gap: 10px; }
+.rules-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 12px 14px; }
+.rules-ack { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.rule-card { padding: 12px 14px; }
+.rule-card.rule-off { opacity: .62; }
+.rule-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.rule-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rule-toggle input { accent-color: #c9a227; }
+.rule-text { margin: 0; font-size: 13px; line-height: 1.9; color: var(--text); }

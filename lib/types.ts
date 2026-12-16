@@ -133,6 +133,8 @@ export type AgentLive = {
 };
 
 export type Board = {
+  rules?: any;
+  rulesSeeded?: boolean;
   version: number;
   updatedAt: string;
   projects: Project[];

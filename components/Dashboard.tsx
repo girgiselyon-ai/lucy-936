@@ -28,6 +28,7 @@ import ExpensesPlanet from './Expenses';
 import Companies from './Companies';
 import Office3D from './Office3D';
 import PlansPlanet from './Plans';
+import RulesPlanet from './Rules';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -1569,6 +1570,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               onBack={() => setView('cosmos')}
             />
             <PlansPlanet initial={board.plans} />
+          </>
+        )}
+
+        {view === 'rules' && (
+          <>
+            <PlanetHead
+              title="القواعد"
+              en="rules"
+              sub="قواعد الإنستنكت اللي بيتشحن مع اللوحة، واللي بيراجعها معاك بند بند. وقّف اللي مش عايزه، عدّل النص، أو ضيف بند من عندك — واللي يتوقف بيفضل مكتوب."
+              onBack={() => setView('cosmos')}
+            />
+            <RulesPlanet />
           </>
         )}
 

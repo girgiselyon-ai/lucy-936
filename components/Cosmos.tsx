@@ -4,12 +4,13 @@ import type { Board } from '@/lib/types';
 import { val } from '@/lib/types';
 import { SURFACE } from '@/lib/surface';
 
-export type PlanetId = 'goals' | 'projects' | 'plans' | 'expenses' | 'memory' | 'files' | 'governance' | 'agents' | 'providers' | 'tools' | 'devices' | 'accounts';
+export type PlanetId = 'goals' | 'projects' | 'plans' | 'rules' | 'expenses' | 'memory' | 'files' | 'governance' | 'agents' | 'providers' | 'tools' | 'devices' | 'accounts';
 
 export const PLANETS: Array<{ id: PlanetId; name: string; en: string; glyph: string }> = [
   { id: 'goals', name: 'الأهداف', en: 'goals', glyph: '✦' },
   { id: 'projects', name: 'المشاريع', en: 'projects', glyph: '◍' },
   { id: 'plans', name: 'الخطط', en: 'plans', glyph: '▦' },
+  { id: 'rules', name: 'القواعد', en: 'rules', glyph: '⌂' },
   { id: 'expenses', name: 'المصاريف', en: 'expenses', glyph: '◇' },
   { id: 'memory', name: 'الذاكرة', en: 'memory', glyph: '◌' },
   { id: 'files', name: 'الملفات', en: 'files', glyph: '▤' },
@@ -100,6 +101,15 @@ export function planetStat(id: PlanetId, board: Board, s: CosmosStats): { stat: 
           ? `${built} من ${items.length} اتبني · ${plans.length === 1 ? 'خطة واحدة' : `${plans.length} خطط`}`
           : 'مفيش خطة مسجلة',
         wired: plans.length > 0,
+      };
+    }
+    case 'rules': {
+      const rules = board.rules;
+      const items = rules?.items || [];
+      const on = items.filter((r: any) => r.active).length;
+      return {
+        stat: items.length ? `${on} بند شغال من ${items.length}${rules?.ackAt ? ' · اتراجعت' : ' · لسه ما اتراجعتش'}` : 'مفيش قواعد مسجلة',
+        wired: items.length > 0,
       };
     }
     case 'expenses': {
