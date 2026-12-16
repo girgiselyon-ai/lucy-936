@@ -88,6 +88,12 @@ export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onO
   const [zoom, setZoom] = useState(1);
   const [err, setErr] = useState('');
   const drag = useRef<{ x: number; y: number; tilt: number; spin: number } | null>(null);
+  // لفة تلقائية بطيئة جدًا لما مفيش تفاعل، وبتقف أول ما حد يلمس
+  const lastTouch = useRef(0);
+  const dir = useRef(1);
+  const SPIN_LIMIT = 78;
+  const TILT_MIN = 18;
+  const TILT_MAX = 82;
 
   const load = useCallback(async () => {
     try {
@@ -134,9 +140,11 @@ export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onO
   // اللف بيبدأ بعد حركة بسيطة، ومفيش قفل للمؤشر قبل كده — عشان الضغط على
   // مكتب يفضل ضغطة على المكتب مش سحبة على الأوضة.
   const onPointerDown = (e: React.PointerEvent) => {
+    lastTouch.current = Date.now();
     drag.current = { x: e.clientX, y: e.clientY, tilt, spin };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    lastTouch.current = Date.now();
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
@@ -145,8 +153,8 @@ export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onO
     if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
-    setSpin(Math.max(-34, Math.min(34, d.spin + dx * 0.18)));
-    setTilt(Math.max(34, Math.min(74, d.tilt - dy * 0.16)));
+    setSpin(Math.max(-SPIN_LIMIT, Math.min(SPIN_LIMIT, d.spin + dx * 0.24)));
+    setTilt(Math.max(TILT_MIN, Math.min(TILT_MAX, d.tilt - dy * 0.18)));
   };
   const onPointerUp = () => {
     drag.current = null;
@@ -154,12 +162,36 @@ export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onO
   // عجلة الماوس بتقرّب وتبعّد، والضغط على مكتب بيقرّب عليه
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault();
+    lastTouch.current = Date.now();
     setZoom((z) => Math.max(0.75, Math.min(1.6, z - e.deltaY * 0.0012)));
   };
   const focusRole = (id: string) => {
+    lastTouch.current = Date.now();
     setRoleId((cur) => (cur === id ? '' : id));
     setZoom((z) => (roleId === id ? 1 : Math.min(1.45, Math.max(1.05, z))));
   };
+
+  // لفة تلقائية: بتدور حوالين الأوضة ببطء (حوالي ١.٥ درجة في الثانية) وترجع
+  // في اتجاهها عند الحد، وتقف ٦ ثواني كاملة بعد أي لمسة من المستخدم.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (drag.current) return;
+      if (Date.now() - lastTouch.current < 6000) return;
+      setSpin((v) => {
+        const next = v + 0.09 * dir.current;
+        if (next > SPIN_LIMIT) {
+          dir.current = -1;
+          return SPIN_LIMIT;
+        }
+        if (next < -SPIN_LIMIT) {
+          dir.current = 1;
+          return -SPIN_LIMIT;
+        }
+        return next;
+      });
+    }, 60);
+    return () => clearInterval(id);
+  }, []);
 
   const cosmosCol = cosmos && cosmos.length > 0 && (
     <aside className="of-cosmos glass settings" aria-label="الكوزموس جنب المكتب">
@@ -257,7 +289,7 @@ export default function Office3D({ cosmos, onOpen }: { cosmos?: CosmosRow[]; onO
                   );
                 })}
               </div>
-              <div className="of-hint">اسحب تلف الأوضة · عجلة الماوس تقرّب · اضغط على مكتب تقرّب عليه</div>
+              <div className="of-hint">اسحب تلف الأوضة · عجلة الماوس تقرّب · اضغط على مكتب يفتح سجله · ولو سبتها بتلف لوحدها ببطء</div>
             </div>
 
             <div className="of-legend">
