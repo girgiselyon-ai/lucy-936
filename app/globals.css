@@ -3252,3 +3252,9 @@ select:-webkit-autofill {
 .rule-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .rule-toggle input { accent-color: #c9a227; }
 .rule-text { margin: 0; font-size: 13px; line-height: 1.9; color: var(--text); }
+
+/* السبورة (Excalidraw) */
+.wb-wrap { display: flex; flex-direction: column; gap: 8px; }
+.wb-bar { align-items: center; }
+.wb-canvas { height: min(70vh, 620px); border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: #0d0812; }
+.wb-canvas .excalidraw { --color-primary: #c9a227; }

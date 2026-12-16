@@ -135,6 +135,7 @@ export type AgentLive = {
 export type Board = {
   rules?: any;
   rulesSeeded?: boolean;
+  whiteboards?: Record<string, { drawing: any; savedAt: string }>;
   version: number;
   updatedAt: string;
   projects: Project[];

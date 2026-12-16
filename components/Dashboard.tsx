@@ -29,6 +29,7 @@ import Companies from './Companies';
 import Office3D from './Office3D';
 import PlansPlanet from './Plans';
 import RulesPlanet from './Rules';
+import WhiteboardPlanet from './Whiteboard';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -1582,6 +1583,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               onBack={() => setView('cosmos')}
             />
             <RulesPlanet />
+          </>
+        )}
+
+        {view === 'whiteboard' && (
+          <>
+            <PlanetHead
+              title="السبورة"
+              en="whiteboard"
+              sub="سبورة رسم بلا حدود جوه اللوحة (Excalidraw، MIT). الرسمة بتتحفظ JSON على اللوحة، ولو اخترت مشروع بتتحفظ جنبه."
+              onBack={() => setView('cosmos')}
+            />
+            <WhiteboardPlanet projects={(board.projects || []).map((p) => ({ id: p.id, name: String(p.name) }))} />
           </>
         )}
 
