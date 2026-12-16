@@ -3268,3 +3268,33 @@ select:-webkit-autofill {
 .plan-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plan-share { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .plan-share-img { width: 100%; max-width: 340px; border-radius: 12px; border: 1px solid var(--line-2); }
+
+/* ---- تاب البرومبتات: مكتبة ثابتة جوه اللوحة، بحث وفلاتر client-side ---- */
+.prompt-wrap { display: grid; gap: var(--s4); }
+.prompt-tools { padding: var(--s4); display: grid; gap: var(--s3); }
+.prompt-search { width: 100%; }
+.prompt-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.prompt-cat {
+  font: inherit; font-size: 11px; line-height: 1.4; cursor: pointer;
+  padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: transparent; color: var(--muted);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.prompt-cat:hover { background: rgba(214, 178, 214, 0.1); color: var(--text); }
+.prompt-cat.on { border-color: var(--purple, #cdb0dc); color: var(--text); background: rgba(180, 142, 201, 0.16); }
+.prompt-cat span { font-size: 10px; color: var(--muted); }
+.prompt-note { margin: 0; font-size: 12px; line-height: 1.9; color: var(--muted-2); max-width: 78ch; border-inline-start: 2px solid var(--line-2); padding-inline-start: 10px; }
+.prompt-count { font-size: 11px; color: var(--muted); }
+.prompt-card { padding: var(--s4); display: grid; gap: var(--s3); }
+.prompt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.prompt-head b { font-size: 14px; line-height: 1.6; color: var(--text); }
+.prompt-what { margin: 0; font-size: 12px; line-height: 1.9; color: var(--muted-2); }
+.prompt-body {
+  margin: 0; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--line-2); background: rgba(0, 0, 0, 0.22);
+  font-family: inherit; font-size: 12.5px; line-height: 2; color: var(--text);
+  white-space: pre-wrap; word-break: break-word;
+}
+.prompt-meta { display: grid; gap: 4px; font-size: 11px; line-height: 1.8; color: var(--muted); }
+.prompt-meta em { font-style: normal; color: var(--muted-2); }
+.prompt-fail { margin: 0; font-size: 11px; color: var(--red); }

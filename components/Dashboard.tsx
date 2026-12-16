@@ -30,6 +30,7 @@ import Office3D from './Office3D';
 import PlansPlanet from './Plans';
 import RulesPlanet from './Rules';
 import WhiteboardPlanet from './Whiteboard';
+import PromptsPlanet from './Prompts';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -1583,6 +1584,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               onBack={() => setView('cosmos')}
             />
             <RulesPlanet />
+          </>
+        )}
+
+        {view === 'prompts' && (
+          <>
+            <PlanetHead
+              title="البرومبتات"
+              en="prompts"
+              sub="مكتبة برومبتات جاهزة تنسخها في إنستنكت بتاعك. كل برومبت بينفّذ الشغل على اللوحة نفسها — مشروع وخطوات وتاسكات بتواريخ ومسؤولين، وهدف برقم، ومصاريف، وملفات — ومكتوب تحت كل واحد بيلمس أي جزء من اللوحة."
+              onBack={() => setView('cosmos')}
+            />
+            <PromptsPlanet />
           </>
         )}
 
