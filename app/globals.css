@@ -3236,3 +3236,8 @@ select:-webkit-autofill {
 .standup-card { margin: 0 0 12px; }
 .standup-text { white-space: pre-wrap; font-family: var(--font-body, inherit); font-size: 13px; line-height: 1.9; color: var(--text); margin: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 11px; background: #ffffff08; max-height: 320px; overflow: auto; }
 .standup-empty { color: var(--muted); font-size: 12px; margin: 0; }
+
+/* وضع محاكاة */
+.co-badge.s-sim { background: #b98a2a22; color: #e0b451; border-color: #b98a2a66; }
+.co-sim-toggle { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); line-height: 1.8; margin: 4px 0 10px; }
+.co-sim-toggle input { margin-top: 4px; accent-color: #c9a227; }

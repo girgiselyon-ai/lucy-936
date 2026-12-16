@@ -39,6 +39,8 @@ type Job = {
   deliveredAt?: string;
   report?: string;
   review?: { verdict: 'accepted' | 'rejected'; why: string; at: string };
+  simulated?: boolean;
+  promotedTo?: string;
 };
 
 type Decision = {
@@ -173,7 +175,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
   // forms — كلها فاضية، المستخدم هو اللي بيكتب
   const [co, setCo] = useState({ name: '', note: '' });
   const [role, setRole] = useState({ name: '', instructions: '', spend: '' });
-  const [job, setJob] = useState({ title: '', brief: '', cost: '' });
+  const [job, setJob] = useState({ title: '', brief: '', cost: '', simulate: false });
   const [report, setReport] = useState('');
   const [reviewWhy, setReviewWhy] = useState('');
   const [answer, setAnswer] = useState<Record<string, string>>({});
@@ -274,7 +276,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
     setMemText('');
     setReport('');
     setReviewWhy('');
-    setJob({ title: '', brief: '', cost: '' });
+    setJob({ title: '', brief: '', cost: '', simulate: false });
   }, [activeRole?.id]);
 
   return (
@@ -662,6 +664,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
                       <div className="co-job-head">
                         <b>{j.title}</b>
                         <span className={`co-badge s-${j.status}`}>{STATUS_LABEL[j.status]}</span>
+                        {j.simulated ? <span className="co-badge s-sim">محاكاة</span> : null}
                         <span className="co-dim mono">{stamp(j.createdAt)}{j.cost !== null ? ` · ${j.cost} ج.م` : ''}</span>
                       </div>
                       {j.brief && <p className="co-dim">{j.brief}</p>}
@@ -682,6 +685,19 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
                           </button>
                         </div>
                       )}
+                      {j.simulated && !j.promotedTo && (
+                        <div className="co-row-actions" style={{ marginTop: 8 }}>
+                          <button
+                            className="btn-sm primary"
+                            disabled={busy}
+                            onClick={() => void send('/api/companies/jobs', { action: 'job.promote', jobId: j.id })}
+                          >
+                            نفّذها بجد
+                          </button>
+                          <span className="co-dim">المحاكاة نفسها مابتتحسبش في الطابور ولا في الأداء.</span>
+                        </div>
+                      )}
+                      {j.promotedTo && <p className="co-dim">اتحوّلت لشغلانة حقيقية.</p>}
                       {j.status === 'delivered' && (
                         <div className="co-form">
                           <input className="g-input" placeholder="سبب المراجعة" value={reviewWhy} onChange={(e) => setReviewWhy(e.target.value)} />
@@ -732,6 +748,12 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
                     <input className="g-input" dir="ltr" inputMode="decimal" placeholder="تكلفة مقدّرة (اختياري)" value={job.cost} onChange={(e) => setJob({ ...job, cost: e.target.value })} />
                   </div>
                   <textarea className="co-textarea" placeholder="تفاصيل الشغلانة" value={job.brief} onChange={(e) => setJob({ ...job, brief: e.target.value })} />
+                  <label className="co-sim-toggle">
+                    <input type="checkbox" checked={job.simulate} onChange={(e) => setJob({ ...job, simulate: e.target.checked })} />
+                    <span>
+                      <b>محاكاة</b> — تتسجل وتتشاف النتيجة، بس ما بتتحسبش في الطابور ولا في الأداء، وما بتنفّذش أي حاجة بره اللوحة.
+                    </span>
+                  </label>
                   <button
                     className="btn-sm primary"
                     disabled={busy || !job.title.trim()}
@@ -743,11 +765,12 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
                         title: job.title,
                         brief: job.brief,
                         cost: job.cost === '' ? null : Number(job.cost),
+                        simulate: job.simulate,
                       });
-                      if (ok) setJob({ title: '', brief: '', cost: '' });
+                      if (ok) setJob({ title: '', brief: '', cost: '', simulate: false });
                     }}
                   >
-                    وزّع الشغلانة
+                    {job.simulate ? 'جرّبها (محاكاة)' : 'وزّع الشغلانة'}
                   </button>
 
                   <div className="co-row-actions" style={{ marginTop: 10 }}>

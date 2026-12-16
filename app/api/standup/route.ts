@@ -57,8 +57,8 @@ export async function GET(req: Request) {
 
   const moved = (doc.events || []).filter((e) => new Date(e.at).getTime() >= since.getTime());
   const waitingInbox = (doc.inbox || []).filter((i) => i.status === 'open');
-  const waitingReview = (doc.jobs || []).filter((j) => j.status === 'delivered');
-  const queued = (doc.jobs || []).filter((j) => j.status === 'queued');
+  const waitingReview = (doc.jobs || []).filter((j) => !j.simulated && j.status === 'delivered');
+  const queued = (doc.jobs || []).filter((j) => !j.simulated && j.status === 'queued');
   const decisions = (doc.decisions || []).filter((d) => new Date(d.at).getTime() >= since.getTime());
 
   const lines: string[] = [];

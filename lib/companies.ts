@@ -73,6 +73,13 @@ export type Job = {
   deliveredAt?: string;
   report?: string;
   review?: { verdict: 'accepted' | 'rejected'; why: string; at: string };
+  /**
+   * محاكاة: الشغلانة دي اتجرّبت وما اتنفّذتش. مابتتحسبش في الطابور ولا في
+   * سجل الأداء ولا في أي عدّاد على اللوحة، ومالهاش أي أثر بره اللوحة.
+   */
+  simulated?: boolean;
+  /** لو المحاكاة اتحوّلت لشغلانة حقيقية: رقم الشغلانة الحقيقية. */
+  promotedTo?: string;
 };
 
 export type Decision = {
@@ -331,7 +338,7 @@ export function raiseInbox(
 /** ملخص بسيط بيتعرض في الرأس. */
 export function summarize(doc: CompaniesDoc) {
   const open = doc.inbox.filter((i) => i.status === 'open').length;
-  const jobs = doc.jobs.filter((j) => j.status === 'queued' || j.status === 'delivered').length;
+  const jobs = doc.jobs.filter((j) => !j.simulated && (j.status === 'queued' || j.status === 'delivered')).length;
   const roles = doc.companies.reduce((n, c) => n + c.roles.filter((r) => !r.archived).length, 0);
   return { companies: doc.companies.length, roles, open, jobs };
 }
