@@ -21,6 +21,18 @@ export async function generateMetadata(): Promise<Metadata> {
     description: 'لوحة شغل خاصة',
     robots: { index: false, follow: false, nocache: true },
     manifest: '/manifest.webmanifest',
+    openGraph: {
+      type: 'website',
+      title: boardTitle(owner),
+      description: 'لوحة شغل واحدة: مشاريع وخطط وشركات وأدوار ومصاريف.',
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Lucy 936 — لوحة شغل' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: boardTitle(owner),
+      description: 'لوحة شغل واحدة: مشاريع وخطط وشركات وأدوار ومصاريف.',
+      images: ['/og.png'],
+    },
     icons: {
       icon: [
         { url: '/favicon.ico', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
