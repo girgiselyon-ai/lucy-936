@@ -97,6 +97,7 @@ export default function TodayCard({
                   <option value="inboard">إشعار جوه اللوحة</option>
                   <option value="webhook">ويبهوك</option>
                   <option value="email">إيميل</option>
+                  <option value="ntfy">إشعار على الموبايل (ntfy)</option>
                 </select>
                 {delivery.channel === 'webhook' ? (
                   <input
@@ -106,6 +107,24 @@ export default function TodayCard({
                     value={delivery.webhookUrl || ''}
                     onChange={(e) => setDelivery({ ...delivery, webhookUrl: e.target.value })}
                   />
+                ) : null}
+                {delivery.channel === 'ntfy' ? (
+                  <>
+                    <input
+                      className="g-input"
+                      dir="ltr"
+                      placeholder="topic على ntfy.sh"
+                      value={delivery.ntfyTopic || ''}
+                      onChange={(e) => setDelivery({ ...delivery, ntfyTopic: e.target.value })}
+                    />
+                    <input
+                      className="g-input"
+                      dir="ltr"
+                      placeholder="https://ntfy.sh"
+                      value={delivery.ntfyServer || 'https://ntfy.sh'}
+                      onChange={(e) => setDelivery({ ...delivery, ntfyServer: e.target.value })}
+                    />
+                  </>
                 ) : null}
                 {delivery.channel === 'email' ? (
                   <input
@@ -126,7 +145,13 @@ export default function TodayCard({
                       const r = await fetch('/api/standup/config', {
                         method: 'POST',
                         headers: { 'content-type': 'application/json' },
-                        body: JSON.stringify({ channel: delivery.channel, webhookUrl: delivery.webhookUrl, emailTo: delivery.emailTo }),
+                        body: JSON.stringify({
+                          channel: delivery.channel,
+                          webhookUrl: delivery.webhookUrl,
+                          emailTo: delivery.emailTo,
+                          ntfyTopic: delivery.ntfyTopic,
+                          ntfyServer: delivery.ntfyServer,
+                        }),
                       });
                       const j = await r.json();
                       if (j?.delivery) setDelivery(j.delivery);

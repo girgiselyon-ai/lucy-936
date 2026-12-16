@@ -12,12 +12,15 @@ import { loadState, updateBoard } from './store';
  * كل محاولة بتتسجل (وقت، قناة، نجحت ولا لأ، وليه) وآخر ٢٠ محاولة بتفضل.
  */
 
-export type StandupChannel = 'inboard' | 'webhook' | 'email';
+export type StandupChannel = 'inboard' | 'webhook' | 'email' | 'ntfy';
 
 export type StandupConfig = {
   channel: StandupChannel;
   webhookUrl: string;
   emailTo: string;
+  /** ntfy: سيرفر (ntfy.sh افتراضيًا) وtopic اللي المستخدم مشترك فيه. */
+  ntfyServer: string;
+  ntfyTopic: string;
   /** الوقت اللي الكرون بيشتغل فيه معروض للمستخدم (توقيت القاهرة). */
   scheduleNote: string;
   lastRunAt?: string;
@@ -28,17 +31,19 @@ export type StandupConfig = {
 };
 
 export function emptyStandupConfig(): StandupConfig {
-  return { channel: 'inboard', webhookUrl: '', emailTo: '', scheduleNote: 'كل يوم ٠٧:٣٠ الصبح (توقيت القاهرة)', runs: [] };
+  return { channel: 'inboard', webhookUrl: '', emailTo: '', ntfyServer: 'https://ntfy.sh', ntfyTopic: '', scheduleNote: 'كل يوم ٠٧:٣٠ الصبح (توقيت القاهرة)', runs: [] };
 }
 
 export function normalizeStandupConfig(d: any): StandupConfig {
   const base = emptyStandupConfig();
   if (!d || typeof d !== 'object') return base;
-  const channel: StandupChannel = d.channel === 'webhook' || d.channel === 'email' ? d.channel : 'inboard';
+  const channel: StandupChannel = d.channel === 'webhook' || d.channel === 'email' || d.channel === 'ntfy' ? d.channel : 'inboard';
   return {
     channel,
     webhookUrl: String(d.webhookUrl || ''),
     emailTo: String(d.emailTo || ''),
+    ntfyServer: String(d.ntfyServer || base.ntfyServer),
+    ntfyTopic: String(d.ntfyTopic || ''),
     scheduleNote: String(d.scheduleNote || base.scheduleNote),
     lastRunAt: d.lastRunAt ? String(d.lastRunAt) : undefined,
     lastOkAt: d.lastOkAt ? String(d.lastOkAt) : undefined,
@@ -78,6 +83,23 @@ export async function deliverStandup(cfg: StandupConfig, text: string, at = new 
       return { ok: true };
     } catch (e: any) {
       return { ok: false, error: 'الويبهوك مش راضي يستقبل: ' + String(e?.message || e).slice(0, 120) };
+    }
+  }
+
+  if (cfg.channel === 'ntfy') {
+    const topic = (cfg.ntfyTopic || '').trim();
+    if (!topic) return { ok: false, error: 'مفيش topic متظبط — حط اسم الـtopic اللي مشترك فيه على ntfy' };
+    const server = (cfg.ntfyServer || 'https://ntfy.sh').replace(/\/+$/, '');
+    try {
+      const r = await fetch(server + '/' + encodeURIComponent(topic), {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain; charset=utf-8', title: 'Standup', tags: 'newspaper' },
+        body: text,
+      });
+      if (!r.ok) return { ok: false, error: `ntfy رد ${r.status}` };
+      return { ok: true };
+    } catch (e: any) {
+      return { ok: false, error: 'ntfy مش راضي يستقبل: ' + String(e?.message || e).slice(0, 120) };
     }
   }
 

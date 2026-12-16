@@ -49,12 +49,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: result.ok, error: result.error || null, delivery: next, text }, NO_STORE);
   }
 
-  const channel: StandupChannel = body?.channel === 'webhook' || body?.channel === 'email' ? body.channel : 'inboard';
+  const channel: StandupChannel =
+    body?.channel === 'webhook' || body?.channel === 'email' || body?.channel === 'ntfy' ? body.channel : 'inboard';
   const next = normalizeStandupConfig({
     ...current,
     channel,
     webhookUrl: typeof body?.webhookUrl === 'string' ? body.webhookUrl.trim() : current.webhookUrl,
     emailTo: typeof body?.emailTo === 'string' ? body.emailTo.trim() : current.emailTo,
+    ntfyTopic: typeof body?.ntfyTopic === 'string' ? body.ntfyTopic.trim() : current.ntfyTopic,
+    ntfyServer: typeof body?.ntfyServer === 'string' && body.ntfyServer.trim() ? body.ntfyServer.trim() : current.ntfyServer,
   });
   const saved = await writeStandupConfig(next);
   return NextResponse.json({ ok: true, delivery: saved }, NO_STORE);
