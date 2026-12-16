@@ -21,6 +21,7 @@ const KIND_LABEL: Record<LiveKind, string> = {
   inbox: 'صندوق',
   'inbox-answer': 'رد',
   company: 'شركة',
+  request: 'طلب',
 };
 
 export type StandupCounts = {
