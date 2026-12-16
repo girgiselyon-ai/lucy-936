@@ -43,6 +43,8 @@ export type PlanItem = {
 export type Plan = {
   id: string;
   name: string;
+  /** سطر تحت اسم الخطة بيقول هي إيه — خصوصًا لو كانت وصف للوضع مش بنود شغل */
+  note?: string;
   /** نسخة الخطة نفسها، مش نسخة اللوحة */
   version?: string;
   /** لينك الخطة الأصلية لو فيه (دوك/ملف) — للرجوع، مش مصدر حالة */
@@ -93,6 +95,8 @@ export function normalizePlan(raw: any): Plan | null {
   };
   const version = clean(raw.version, 20);
   if (version) plan.version = version;
+  const note = clean(raw.note, 400);
+  if (note) plan.note = note;
   const source = clean(raw.source, 500);
   if (/^https?:\/\//i.test(source)) plan.source = source;
   return plan;

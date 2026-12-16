@@ -3147,3 +3147,5 @@ select:-webkit-autofill {
 .plan-group span { font-size: 12px; font-weight: 600; color: var(--text); }
 .plan-group .plan-group-num { font-weight: 400; font-size: 11px; color: var(--muted); }
 :root[data-theme='dark'] .plan-group span { color: var(--gold); }
+
+.plan-note { margin: 4px 0 0; font-size: 11px; line-height: 1.85; color: var(--muted); max-width: 68ch; }

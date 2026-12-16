@@ -86,6 +86,7 @@ export default function PlansPlanet({ initial }: { initial?: Plan[] }) {
                   {plan.name}
                   {plan.version ? <span className="mono plan-ver">{plan.version}</span> : null}
                 </h3>
+                {plan.note ? <p className="hint plan-note">{plan.note}</p> : null}
                 <p className="hint plan-sub">
                   {c.built} من {c.total} اتبني · آخر تحديث <span className="mono">{shortDate(plan.updatedAt)}</span>
                 </p>
