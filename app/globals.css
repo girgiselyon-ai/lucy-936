@@ -22,10 +22,12 @@
   --line: rgba(238, 218, 242, 0.26);
   --line-2: rgba(238, 218, 242, 0.4);
 
-  /* text: three steps, all readable on black */
-  --text: #faf5f9;
-  --muted: #ded0e0;
-  --muted-2: #c0b1c7;
+  /* text carries meaning: white = the thing itself, blue = info and meta,
+     green = done/working, red = waiting/blocked/late. No grey on the black. */
+  --text: #ffffff;
+  --muted: #9ec9f5;
+  --muted-2: #86b6e8;
+  --blue: #8cc4f7;
 
   /* primary: violet-mauve */
   --mauve: #cda4e0;
@@ -38,10 +40,10 @@
   --rose-soft: rgba(242, 203, 176, 0.16);
 
   /* status, restrained but readable on black */
-  --green: #a6dcbe;
-  --amber: #ecc98f;
-  --red: #edaab3;
-  --grey: #c0b1c7;
+  --green: #7ee2a8;
+  --amber: #ff9d9d;
+  --red: #ff9d9d;
+  --grey: #86b6e8;
 
   /* rhythm: 3 / 6 / 9 / 12 ... */
   --s1: 3px;
@@ -3029,3 +3031,44 @@ select:-webkit-autofill {
 .of-wall { background: linear-gradient(180deg, rgba(104, 84, 160, 0.55), rgba(24, 19, 46, 0.05)); }
 .start-video { width: 100%; border-radius: 12px; border: 1px solid var(--line-2); background: #05070f; margin-top: 8px; }
 .co-demo-note { font-size: 12px; line-height: 1.8; color: var(--text); background: rgba(201, 162, 39, 0.12); border: 1px solid rgba(201, 162, 39, 0.45); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
+
+/* ============================================================
+   Dark: the colour of a line says what it means.
+   white = the content itself, blue = info/meta/link,
+   green = done / working / accepted, red = waiting / blocked / late.
+   Grey text does not exist on the black.
+   ============================================================ */
+:root[data-theme='dark'] a { color: var(--blue); }
+:root[data-theme='dark'] .pc-status.ok,
+:root[data-theme='dark'] .status-sel[data-s='done'],
+:root[data-theme='dark'] .note-reply,
+:root[data-theme='dark'] .co-badge.s-accepted,
+:root[data-theme='dark'] .live-kind.k-review,
+:root[data-theme='dark'] .chip.green,
+:root[data-theme='dark'] .xp-pos,
+:root[data-theme='dark'] .xp-down,
+:root[data-theme='dark'] .xp-tag,
+:root[data-theme='dark'] .ag-ok { color: var(--green); }
+:root[data-theme='dark'] .pc-status.bad,
+:root[data-theme='dark'] .status-sel[data-s='blocked'],
+:root[data-theme='dark'] .adopt-note.bad,
+:root[data-theme='dark'] .co-badge.s-rejected,
+:root[data-theme='dark'] .live-kind.k-fire,
+:root[data-theme='dark'] .btn-sm.danger,
+:root[data-theme='dark'] .status-sel[data-s='waiting'],
+:root[data-theme='dark'] .files-meta.stale,
+:root[data-theme='dark'] .co-badge.s-queued,
+:root[data-theme='dark'] .live-chip.st-waiting .live-state,
+:root[data-theme='dark'] .live-kind.k-inbox,
+:root[data-theme='dark'] .live-kind.k-hire,
+:root[data-theme='dark'] .live-chip.st-reviewing .live-state,
+:root[data-theme='dark'] .chip.amber,
+:root[data-theme='dark'] .xp-up,
+:root[data-theme='dark'] .fn-stale,
+:root[data-theme='dark'] .tg-stale,
+:root[data-theme='dark'] .xp-unset,
+:root[data-theme='dark'] .xp-unset-amt,
+:root[data-theme='dark'] .xp-duev { color: var(--red); }
+:root[data-theme='dark'] .co-badge.s-delivered,
+:root[data-theme='dark'] .live-chip.st-working .live-state,
+:root[data-theme='dark'] .live-kind.k-assign { color: var(--blue); }
