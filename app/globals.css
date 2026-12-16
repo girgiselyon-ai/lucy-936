@@ -3258,3 +3258,8 @@ select:-webkit-autofill {
 .wb-bar { align-items: center; }
 .wb-canvas { height: min(70vh, 620px); border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: #0d0812; }
 .wb-canvas .excalidraw { --color-primary: #c9a227; }
+
+/* اقرا فاتورة */
+.rs-wrap { margin-bottom: 10px; }
+.rs-amounts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.rs-text { white-space: pre-wrap; max-height: 220px; overflow: auto; font-size: 12px; line-height: 1.8; background: #ffffff08; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; margin: 0 0 8px; }
