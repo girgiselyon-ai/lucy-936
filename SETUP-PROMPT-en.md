@@ -366,6 +366,12 @@ Steps in order:
    - Live view: GET /api/live returns the latest events and every role's state; ?since=<event>
      for only what is new.
    - The 3D office is a read-only view over the same data; nothing is written from it.
+   - Plans: the Plans tab is the single source of truth for how far any plan got. One row
+     per plan item: built / in progress / on paper, the version it actually shipped in,
+     and the date. Standing rule: every plan we make gets a table here, and every release
+     updates its row. Write with GET /api/plans and POST either a whole plan {plan} or a
+     single row {planId, itemId, state, version, date}. Only the three states exist — no
+     percentages, and never mark an item built before it is in a release.
    - No seeded data: never create a company, a role or a job yourself. If there are none, tell the
      board owner to start from the Companies tab with their own hand.
 
