@@ -2428,6 +2428,12 @@ select:-webkit-autofill {
   --bg-2: #ece2d4;
   --plum: #f7efe4;
   --plum-2: #efe5d7;
+  /* the same black scale, inverted for the day sky */
+  --surface-0: #f3ebe0;
+  --surface-1: #fdf8f1;
+  --surface-2: #fffdf9;
+  --surface-3: #ffffff;
+  --card-bg: rgba(255, 252, 247, 0.72);
   --glass: rgba(58, 40, 62, 0.05);
   --glass-2: rgba(58, 40, 62, 0.075);
   --glass-3: rgba(58, 40, 62, 0.11);
