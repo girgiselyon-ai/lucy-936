@@ -6,6 +6,8 @@ import {
   cleanCost,
   cleanList,
   logDecision,
+  logEvent,
+  findRole,
   mutateCompanies,
   newId,
   raiseInbox,
@@ -198,6 +200,24 @@ export async function POST(req: Request) {
           undoable: false,
         });
         return { role: r };
+      }
+
+      if (action === 'role.eval') {
+        const { role } = findRole(doc, String(body?.companyId || ''), String(body?.roleId || ''));
+        if (!role) throw new Error('الدور مش موجود');
+        const text = clean(body?.text, 800);
+        if (!text) throw new Error('اكتب التقييم الأول');
+        role.evals = role.evals || [];
+        role.evals.push({ id: newId('eval'), text, at: new Date().toISOString() });
+        logEvent(doc, {
+          actor: 'user',
+          companyId: String(body?.companyId || ''),
+          roleId: role.id,
+          kind: 'memory',
+          text: `كتب تقييم على دور «${role.name}»`,
+          why: text.slice(0, 200),
+        });
+        return { role };
       }
 
       if (action === 'role.memory.add') {

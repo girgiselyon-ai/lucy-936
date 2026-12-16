@@ -19,6 +19,8 @@ type Role = {
   memory: { id: string; text: string; at: string }[];
   limits: { spend: number | null; canMessage: string[]; accounts: string[] };
   perf: { jobs: number; accepted: number; rejected: number };
+  /** تقييمات صاحب اللوحة المكتوبة — مش حساب اللوحة. */
+  evals?: { id: string; text: string; at: string }[];
   archived?: boolean;
   createdAt: string;
 };
@@ -146,6 +148,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
   const [busy, setBusy] = useState(false);
   const [openCompany, setOpenCompany] = useState<string | null>(null);
   const [openRole, setOpenRole] = useState<string | null>(null);
+  const [evalText, setEvalText] = useState('');
   // الكوزموس: الدوسة على شركة أو دور بتفتح التاب على الشركة/الدور ده بالظبط
   useEffect(() => {
     if (!focus?.companyId) return;
@@ -560,6 +563,97 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
                       </button>
                     </div>
                   ))}
+
+                  <div className="co-sec">ملف الأداء</div>
+                  {(() => {
+                    // كل رقم هنا محسوب من الشغل المسجل نفسه (طابور الدور وقراراته) —
+                    // اللوحة مش بتدّي درجة ولا تقييم من عندها، والتقييم المكتوب بيد صاحب اللوحة.
+                    const reviewed = roleJobs.filter((j) => j.review);
+                    const accepted = reviewed.filter((j) => j.review!.verdict === 'accepted').length;
+                    const rejected = reviewed.filter((j) => j.review!.verdict === 'rejected').length;
+                    const waiting = roleJobs.filter((j) => j.status === 'delivered').length;
+                    const queued = roleJobs.filter((j) => j.status === 'queued').length;
+                    const rate = accepted + rejected > 0 ? Math.round((accepted / (accepted + rejected)) * 100) : null;
+                    const since30 = Date.now() - 30 * 86400000;
+                    const last30 = roleJobs.filter((j) => new Date(j.deliveredAt || j.createdAt).getTime() >= since30).length;
+                    const costs = roleJobs.map((j) => j.cost).filter((c): c is number => typeof c === 'number');
+                    const avgCost = costs.length ? Math.round(costs.reduce((a, b) => a + b, 0) / costs.length) : null;
+                    const lastAt = roleJobs.map((j) => j.review?.at || j.deliveredAt || j.createdAt).sort().slice(-1)[0] || null;
+                    const reviews = [...reviewed].sort((a, b) => String(b.review!.at).localeCompare(String(a.review!.at))).slice(0, 6);
+                    const roleDecisions = decisions.filter((d) => d.roleId === activeRole.id).slice(0, 5);
+                    const evals = activeRole.evals || [];
+                    return (
+                      <>
+                        <div className="perf-grid">
+                          <div><b className="mono">{roleJobs.length}</b><span>شغلانة</span></div>
+                          <div><b className="mono">{accepted}</b><span>مقبولة</span></div>
+                          <div><b className="mono">{rejected}</b><span>مرفوضة</span></div>
+                          <div><b className="mono">{waiting}</b><span>مستنية مراجعة</span></div>
+                          <div><b className="mono">{queued}</b><span>في الطابور</span></div>
+                          <div><b className="mono">{rate === null ? '—' : `${rate}%`}</b><span>نسبة القبول</span></div>
+                          <div><b className="mono">{last30}</b><span>آخر ٣٠ يوم</span></div>
+                          <div><b className="mono">{avgCost === null ? '—' : `${avgCost} ج.م`}</b><span>متوسط التكلفة</span></div>
+                        </div>
+                        <p className="hint" style={{ marginTop: 4 }}>
+                          آخر نشاط: <span className="mono">{lastAt ? stamp(lastAt) : '—'}</span>. الأرقام دي من الشغل المسجل نفسه — مفيش درجة ولا تقييم من عند اللوحة.
+                        </p>
+
+                        {reviews.length > 0 && (
+                          <>
+                            <div className="co-sec">سجل المراجعات</div>
+                            {reviews.map((j) => (
+                              <div key={j.id} className="perf-row">
+                                <b>{j.title}</b>
+                                <span className={`co-badge s-${j.status}`}>{j.review!.verdict === 'accepted' ? 'اتقبلت' : 'اترفضت'}</span>
+                                <span className="co-dim">{j.review!.why}</span>
+                                <span className="co-dim mono">{stamp(j.review!.at)}</span>
+                              </div>
+                            ))}
+                          </>
+                        )}
+
+                        {roleDecisions.length > 0 && (
+                          <>
+                            <div className="co-sec">قرارات لمست الدور</div>
+                            {roleDecisions.map((d) => (
+                              <div key={d.id} className="perf-row">
+                                <b>{d.action}</b>
+                                <span className="co-dim">{d.why}</span>
+                                <span className="co-dim mono">{stamp(d.at)}{d.undoneAt ? ' · اترجع' : ''}</span>
+                              </div>
+                            ))}
+                          </>
+                        )}
+
+                        <div className="co-sec">تقييمك للدور ({evals.length})</div>
+                        <div className="co-form">
+                          <input
+                            className="g-input"
+                            placeholder="إيه اللي ماشي وإيه اللي محتاج يتظبط — بكلامك"
+                            value={evalText}
+                            onChange={(e) => setEvalText(e.target.value)}
+                          />
+                          <button
+                            className="btn-sm"
+                            disabled={busy || !evalText.trim()}
+                            onClick={async () => {
+                              const r = await send('/api/companies', { action: 'role.eval', companyId: c.id, roleId: activeRole.id, text: evalText });
+                              if (r) setEvalText('');
+                            }}
+                          >
+                            أضف تقييم
+                          </button>
+                        </div>
+                        {evals.length === 0 && <p className="hint">مفيش تقييم مكتوب لسه.</p>}
+                        {[...evals].reverse().map((ev) => (
+                          <div key={ev.id} className="perf-row">
+                            <span className="co-dim mono">{stamp(ev.at)}</span>
+                            <span>{ev.text}</span>
+                          </div>
+                        ))}
+                      </>
+                    );
+                  })()}
 
                   <div className="co-sec">طابور الدور</div>
                   {roleJobs.length === 0 && <p className="hint">مفيش شغل على الدور ده.</p>}

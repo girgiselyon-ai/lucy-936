@@ -43,6 +43,8 @@ export type Role = {
   memory: RoleMemory[];
   limits: RoleLimits;
   perf: { jobs: number; accepted: number; rejected: number };
+  /** تقييمات صاحب اللوحة المكتوبة على الدور — مش حساب اللوحة. */
+  evals?: { id: string; text: string; at: string }[];
   archived?: boolean;
   createdAt: string;
 };
