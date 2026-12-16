@@ -3263,3 +3263,8 @@ select:-webkit-autofill {
 .rs-wrap { margin-bottom: 10px; }
 .rs-amounts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .rs-text { white-space: pre-wrap; max-height: 220px; overflow: auto; font-size: 12px; line-height: 1.8; background: #ffffff08; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; margin: 0 0 8px; }
+
+/* صورة التقدّم */
+.plan-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-share { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.plan-share-img { width: 100%; max-width: 340px; border-radius: 12px; border: 1px solid var(--line-2); }
