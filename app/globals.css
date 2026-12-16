@@ -39,6 +39,11 @@
   --rose: #f2cbb0;
   --rose-soft: rgba(242, 203, 176, 0.16);
 
+  /* gold is the identity: headings, tab and project names, key numbers, icons */
+  --gold: #edc987;
+  --gold-deep: #c79a4a;
+  --gold-soft: rgba(237, 201, 135, 0.16);
+
   /* status, restrained but readable on black */
   --green: #7ee2a8;
   --amber: #ff9d9d;
@@ -3072,3 +3077,22 @@ select:-webkit-autofill {
 :root[data-theme='dark'] .co-badge.s-delivered,
 :root[data-theme='dark'] .live-chip.st-working .live-state,
 :root[data-theme='dark'] .live-kind.k-assign { color: var(--blue); }
+
+/* gold carries the identity in the dark too: every heading, tab name,
+   project name and key number is gold; body text stays white. */
+:root[data-theme='dark'] h1,
+:root[data-theme='dark'] h2,
+:root[data-theme='dark'] h3,
+:root[data-theme='dark'] .brand h1,
+:root[data-theme='dark'] .panel-title,
+:root[data-theme='dark'] .rc-name,
+:root[data-theme='dark'] .pc-name,
+:root[data-theme='dark'] .planet-head h2,
+:root[data-theme='dark'] .settings h2,
+:root[data-theme='dark'] .dialog-head h3,
+:root[data-theme='dark'] .start-step h2,
+:root[data-theme='dark'] .s14-head h2,
+:root[data-theme='dark'] .gl-sec-head h2,
+:root[data-theme='dark'] .xp-card-value,
+:root[data-theme='dark'] .xp-rep-fig b,
+:root[data-theme='dark'] .core-readout .kv b { color: var(--gold); }
