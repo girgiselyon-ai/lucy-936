@@ -3096,3 +3096,49 @@ select:-webkit-autofill {
 :root[data-theme='dark'] .xp-card-value,
 :root[data-theme='dark'] .xp-rep-fig b,
 :root[data-theme='dark'] .core-readout .kv b { color: var(--gold); }
+
+/* ---------- الخطط: جدول حالة حي لكل خطة ---------- */
+.plan-wrap { display: grid; gap: var(--s4); }
+.plan-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); padding: var(--s4); }
+.plan-sum-kv { display: grid; gap: 2px; justify-items: center; text-align: center; }
+.plan-sum-kv b { font-size: 22px; line-height: 1.2; color: var(--text); }
+.plan-sum-kv span { font-size: 11px; color: var(--muted); }
+.plan-card { padding: var(--s4); display: grid; gap: var(--s3); }
+.plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.plan-head-main h3 { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-ver { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); font-weight: 400; }
+.plan-sub { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.plan-src { font-size: 11px; color: var(--blue); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; white-space: nowrap; }
+.plan-table { display: grid; border-top: 1px solid var(--line); }
+.plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 76px 92px;
+  gap: var(--s3);
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.plan-row:last-child { border-bottom: none; }
+.plan-th { font-size: 11px; color: var(--muted); padding: 6px 0 4px; }
+.plan-item { display: grid; gap: 3px; min-width: 0; }
+.plan-item b { font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--text); }
+.plan-item em { font-style: normal; font-size: 11px; line-height: 1.75; color: var(--muted); }
+.plan-item em.plan-decision { color: var(--red); }
+.plan-cell { font-size: 11px; line-height: 1.9; color: var(--muted); }
+.plan-meta { display: none; }
+.plan-state { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-2); white-space: nowrap; }
+.plan-state.st-built { color: var(--green); border-color: var(--green); background: rgba(126, 226, 168, 0.1); }
+.plan-state.st-in_progress { color: var(--amber); border-color: var(--amber); background: rgba(255, 157, 157, 0.08); }
+.plan-state.st-paper { color: var(--blue); border-color: var(--line-2); }
+.plan-foot { font-size: 11px; line-height: 1.9; color: var(--muted); margin: 0; }
+:root[data-theme='dark'] .plan-head-main h3 { color: var(--gold); }
+:root[data-theme='light'] .plan-state.st-built { background: rgba(63, 115, 85, 0.1); }
+:root[data-theme='light'] .plan-state.st-in_progress { background: rgba(141, 97, 34, 0.1); }
+@media (max-width: 720px) {
+  .plan-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-row { grid-template-columns: minmax(0, 1fr) 92px; }
+  .plan-th { display: none; }
+  .plan-row > :nth-child(3), .plan-row > :nth-child(4) { display: none; }
+  .plan-meta { display: block; font-size: 11px; color: var(--muted); }
+}

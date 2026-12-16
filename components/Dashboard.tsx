@@ -27,6 +27,7 @@ import Strip14 from './Strip14';
 import ExpensesPlanet from './Expenses';
 import Companies from './Companies';
 import Office3D from './Office3D';
+import PlansPlanet from './Plans';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -1498,6 +1499,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             <div className="panel-body" ref={panelBodyRef}>
         <PlanetWhy view={view} />
         {save === 'error' && <div className="banner">آخر تعديل مش اتحفظ على السيرفر. <button className="btn-sm" onClick={() => setEditVersion((v) => v + 1)}>جرّب تحفظ تاني</button></div>}
+
+        {view === 'plans' && (
+          <>
+            <PlanetHead
+              title="الخطط"
+              en="plans"
+              sub="جدول حالة لكل خطة: البند، وحالته الحقيقية (اتبني / شغال عليه / على الورق)، والإصدار اللي نزل فيه، والتاريخ. الجدول ده هو مصدر الحقيقة الوحيد لتنفيذ الخطة — مش الدوك ومش الشات."
+              onBack={() => setView('cosmos')}
+            />
+            <PlansPlanet initial={board.plans} />
+          </>
+        )}
 
         {view === 'files' && (
           <>
