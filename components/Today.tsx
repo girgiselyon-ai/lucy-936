@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 /**
  * اليوم card: three tasks, chosen from the real board, ticked from here.
  * Nothing is added to the board and nothing is invented: the card reads the
@@ -38,8 +40,47 @@ export default function TodayCard({
   const friday = cairoWeekday() === 5;
   const week = friday ? weekReview(board) : null;
 
+  // ستاند أب الصباحي: نفس اللي في العرض الحي، بس نص واحد جاهز للقراءة أو النسخ.
+  const [standup, setStandup] = useState<{ text: string; at: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/standup', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live && d && typeof d.text === 'string') setStandup({ text: d.text, at: d.generatedAt });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
   return (
     <section className="today-wrap">
+
+      {standup ? (
+        <div className="glass today-card standup-card">
+          <div className="today-head">
+            <div>
+              <span className="today-kicker">ستاند أب الصباحي</span>
+              <h2 className="today-title">اللي اتحرك واللي مستني منك</h2>
+            </div>
+            <button
+              className="btn-sm"
+              onClick={() => {
+                navigator.clipboard?.writeText(standup.text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1600);
+              }}
+            >
+              {copied ? 'اتنسخ' : 'كوبي'}
+            </button>
+          </div>
+          <pre className="standup-text">{standup.text}</pre>
+          <p className="today-foot">نفس الأحداث اللي في العرض الحي، ونفس صندوق القرارات، ونفس الشغل المستني مراجعة. النص ده هو اللي بيتبعت في الميعاد.</p>
+        </div>
+      ) : null}
       <div className="glass today-card">
         <div className="today-head">
           <div>

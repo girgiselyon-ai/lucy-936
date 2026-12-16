@@ -3231,3 +3231,8 @@ select:-webkit-autofill {
   /* الأرقام اللي في الكروت التلاتة موجودة أصلاً في شريط الإحصاء فوق، فالشريط كله يبقى للتابات */
   .rail .entry-cards { display: none; }
 }
+
+/* ستاند أب الصباحي — نص واحد يتقرا من غير ما تفتح اللوحة */
+.standup-card { margin: 0 0 12px; }
+.standup-text { white-space: pre-wrap; font-family: var(--font-body, inherit); font-size: 13px; line-height: 1.9; color: var(--text); margin: 0; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 11px; background: #ffffff08; max-height: 320px; overflow: auto; }
+.standup-empty { color: var(--muted); font-size: 12px; margin: 0; }
