@@ -3142,3 +3142,8 @@ select:-webkit-autofill {
   .plan-row > :nth-child(3), .plan-row > :nth-child(4) { display: none; }
   .plan-meta { display: block; font-size: 11px; color: var(--muted); }
 }
+
+.plan-group { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: 10px 0 4px; margin-top: 4px; border-top: 1px solid var(--line-2); text-align: start; }
+.plan-group span { font-size: 12px; font-weight: 600; color: var(--text); }
+.plan-group .plan-group-num { font-weight: 400; font-size: 11px; color: var(--muted); }
+:root[data-theme='dark'] .plan-group span { color: var(--gold); }

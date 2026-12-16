@@ -29,6 +29,8 @@ export type PlanItem = {
   title: string;
   /** تفصيل قصير: شرط، أو اللي اتبني فعلًا، أو اللي ناقص */
   note?: string;
+  /** مجموعة البند جوه الخطة (مرحلة، أو موجة) — البنود اللي بنفس المجموعة بتظهر تحت عنوان واحد */
+  group?: string;
   state: PlanState;
   /** الإصدار اللي البند نزل فيه فعلًا (2.0.0) — فاضي لو لسه على الورق */
   version?: string;
@@ -67,6 +69,8 @@ export function normalizeItem(raw: any): PlanItem | null {
   };
   const note = clean(raw.note, 400);
   if (note) item.note = note;
+  const group = clean(raw.group, 80);
+  if (group) item.group = group;
   const version = clean(raw.version, 20);
   if (version) item.version = version;
   const date = clean(raw.date, 10);

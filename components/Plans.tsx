@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { PLAN_STATE_LABEL, allCounts, planCounts, sortedItems, type Plan } from '@/lib/plans';
 
 const shortDate = (iso?: string) => {
@@ -104,27 +104,49 @@ export default function PlansPlanet({ initial }: { initial?: Plan[] }) {
                 <span role="columnheader">الإصدار</span>
                 <span role="columnheader">التاريخ</span>
               </div>
-              {sortedItems(plan).map((it) => (
-                <div className={`plan-row st-row-${it.state}`} role="row" key={it.id}>
-                  <span className="plan-item" role="cell">
-                    <b>{it.title}</b>
-                    {it.note ? <em>{it.note}</em> : null}
-                    {it.decision ? <em className="plan-decision">قرار مفتوح: {it.decision}</em> : null}
-                    <span className="plan-meta mono">
-                      {it.version || '—'} · {it.date || '—'}
-                    </span>
-                  </span>
-                  <span role="cell">
-                    <span className={`plan-state st-${it.state}`}>{PLAN_STATE_LABEL[it.state]}</span>
-                  </span>
-                  <span className="mono plan-cell" role="cell">
-                    {it.version || '—'}
-                  </span>
-                  <span className="mono plan-cell" role="cell">
-                    {it.date || '—'}
-                  </span>
-                </div>
-              ))}
+              {(() => {
+                // خطة فيها مجموعات (مراحل) بتتحفظ بترتيبها هي، وبتتعرض بعنوان لكل مرحلة.
+                // خطة من غير مجموعات بتترتب بالحالة: اتبني الأول، وبعده شغال عليه، وبعده على الورق.
+                const grouped = plan.items.some((i) => i.group);
+                const rows = grouped ? plan.items : sortedItems(plan);
+                let lastGroup = '';
+                return rows.map((it) => {
+                  const showHead = grouped && Boolean(it.group) && it.group !== lastGroup;
+                  if (showHead) lastGroup = it.group as string;
+                  const groupItems = showHead ? rows.filter((r) => r.group === it.group) : [];
+                  return (
+                    <Fragment key={it.id}>
+                      {showHead ? (
+                        <div className="plan-group" role="row">
+                          <span role="cell">{it.group}</span>
+                          <span className="mono plan-group-num" role="cell">
+                            {groupItems.filter((r) => r.state === 'built').length} من {groupItems.length}
+                          </span>
+                        </div>
+                      ) : null}
+                      <div className={`plan-row st-row-${it.state}`} role="row">
+                        <span className="plan-item" role="cell">
+                          <b>{it.title}</b>
+                          {it.note ? <em>{it.note}</em> : null}
+                          {it.decision ? <em className="plan-decision">قرار مفتوح: {it.decision}</em> : null}
+                          <span className="plan-meta mono">
+                            {it.version || '—'} · {it.date || '—'}
+                          </span>
+                        </span>
+                        <span role="cell">
+                          <span className={`plan-state st-${it.state}`}>{PLAN_STATE_LABEL[it.state]}</span>
+                        </span>
+                        <span className="mono plan-cell" role="cell">
+                          {it.version || '—'}
+                        </span>
+                        <span className="mono plan-cell" role="cell">
+                          {it.date || '—'}
+                        </span>
+                      </div>
+                    </Fragment>
+                  );
+                });
+              })()}
             </div>
           </section>
         );

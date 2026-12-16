@@ -95,6 +95,7 @@ export async function POST(req: Request) {
       const d = String(body.date).trim().slice(0, 10);
       item.date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
     }
+    if (body.group !== undefined) item.group = String(body.group).replace(/\s+/g, ' ').trim().slice(0, 80) || undefined;
     if (body.decision !== undefined) item.decision = String(body.decision).replace(/\s+/g, ' ').trim().slice(0, 300) || undefined;
     // اتبني من غير إصدار مكتوب مش حالة كاملة: بنسيب الإصدار فاضي وبنقول كده في الواجهة
     plan.updatedAt = new Date().toISOString();
