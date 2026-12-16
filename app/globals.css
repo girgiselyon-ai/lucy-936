@@ -3149,3 +3149,11 @@ select:-webkit-autofill {
 :root[data-theme='dark'] .plan-group span { color: var(--gold); }
 
 .plan-note { margin: 4px 0 0; font-size: 11px; line-height: 1.85; color: var(--muted); max-width: 68ch; }
+
+/* إعداد هوك النشر: شرح مكانه جوه كارت النسخة الجديدة بدل زرار ميت */
+.hook-setup { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; background: var(--glass); }
+.hook-setup code { font-size: 10px; background: var(--glass-2); padding: 1px 4px; border-radius: 4px; }
+.hook-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.hook-link { text-decoration: none; display: inline-flex; align-items: center; }
+
+.ltr { unicode-bidi: isolate; direction: ltr; display: inline-block; }

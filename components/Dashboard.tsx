@@ -129,7 +129,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const clockDate = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: BOARD_TZ, weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(nowTick);
 
   // تنبيه النسخة الجديدة: بيتقرا مرة واحدة لما اللوحة تفتح، وبس لو قفل الهوية شغال.
-  const [notice, setNotice] = useState<{ current: string; latest: string; oneLine: string; publishedAt: string | null; steps: string[] } | null>(null);
+  const [notice, setNotice] = useState<{
+    current: string;
+    latest: string;
+    oneLine: string;
+    publishedAt: string | null;
+    steps: string[];
+    deployHook: boolean;
+    releaseUrl: string;
+  } | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   useEffect(() => {
     if (demo) return;
@@ -144,6 +152,8 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
           oneLine: String(j.oneLine || ''),
           publishedAt: j.publishedAt ? String(j.publishedAt) : null,
           steps: Array.isArray(j.steps) ? (j.steps as any[]).map((x) => String(x)) : [],
+          deployHook: Boolean(j.deployHook),
+          releaseUrl: String(j.releaseUrl || ''),
         });
       })
       .catch(() => {});
@@ -176,6 +186,17 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const brandOn = board?.settings?.brandLock !== false;
   const [updating, setUpdating] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // اسم متغير البيئة اللي بيتنسخ — الاسم بس، مفيش أي سر هنا.
+  const [copied, setCopied] = useState(false);
+  async function copyHookVar() {
+    try {
+      await navigator.clipboard.writeText('DEPLOY_HOOK_URL');
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  }
   async function runUpdate() {
     if (updating) return;
     setUpdating(true);
@@ -1477,11 +1498,50 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                   <li key={step}>{step}</li>
                 ))}
               </ol>
-              <button type="button" className="btn-sm adopt-update" onClick={runUpdate} disabled={updating}>
-                {updating ? 'بيحدّث…' : 'حدّث الآن'}
-              </button>
-              {updateMsg && (
-                <div className={`adopt-note ${updateMsg.ok ? 'good' : 'bad'}`}>{updateMsg.text}</div>
+              {notice.deployHook ? (
+                <>
+                  <button type="button" className="btn-sm adopt-update" onClick={runUpdate} disabled={updating}>
+                    {updating ? 'بينشر…' : 'حدّث الآن'}
+                  </button>
+                  {updateMsg && (
+                    <div className={`adopt-note ${updateMsg.ok ? 'good' : 'bad'}`}>{updateMsg.text}</div>
+                  )}
+                </>
+              ) : (
+                <div className="hook-setup">
+                  <div className="adopt-sec">الزرار محتاج خطوة إعداد واحدة على Vercel</div>
+                  <ol className="notice-steps">
+                    <li>
+                      افتح مشروع اللوحة في Vercel، وبعدين{' '}
+                      <span className="ltr mono" dir="ltr">Settings → Git → Deploy Hooks</span>.
+                    </li>
+                    <li>
+                      اعمل Hook على فرع <code className="mono">main</code> وسمّيه <code className="mono">update</code>،
+                      وانسخ اللينك اللي هيطلع.
+                    </li>
+                    <li>
+                      من{' '}
+                      <span className="ltr mono" dir="ltr">Project → Settings → Environment Variables</span>{' '}
+                      ضيف متغير اسمه <code className="mono">DEPLOY_HOOK_URL</code> وقيمته اللينك، على{' '}
+                      <span className="ltr mono" dir="ltr">Production</span>.
+                    </li>
+                    <li>اعمل Redeploy مرة واحدة. بعد كده الزرار ده بينشر النسخة الجديدة بضغطة.</li>
+                  </ol>
+                  <div className="hook-actions">
+                    <button type="button" className="btn-sm" onClick={copyHookVar}>
+                      {copied ? 'اتنسخ ✓' : 'انسخ اسم المتغير'}
+                    </button>
+                    {notice.releaseUrl ? (
+                      <a className="btn-sm hook-link" href={notice.releaseUrl} target="_blank" rel="noopener noreferrer">
+                        صفحة الإصدار على GitHub
+                      </a>
+                    ) : null}
+                  </div>
+                  <div className="adopt-note">
+                    لينك الهوك مفتاح تشغيل نشر مش باسورد حسابك: بيتحفظ في إعدادات Vercel على السيرفر، واللوحة نفسها
+                    مش بتخزنه.
+                  </div>
+                </div>
               )}
               <div className="adopt-note">
                 التحديث بيغيّر الكود بس؛ بياناتك في داتابيزك ومش بتتلمس.
