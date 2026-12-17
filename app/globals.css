@@ -19,14 +19,15 @@
   --glass: rgba(238, 218, 242, 0.06);
   --glass-2: rgba(238, 218, 242, 0.09);
   --glass-3: rgba(238, 218, 242, 0.13);
-  --line: rgba(238, 218, 242, 0.26);
-  --line-2: rgba(238, 218, 242, 0.4);
+  /* borders read as real edges on the black: dark grey on dark was invisible */
+  --line: rgba(238, 218, 242, 0.38);
+  --line-2: rgba(238, 218, 242, 0.56);
 
   /* text carries meaning: white = the thing itself, blue = info and meta,
      green = done/working, red = waiting/blocked/late. No grey on the black. */
   --text: #ffffff;
-  --muted: #9ec9f5;
-  --muted-2: #86b6e8;
+  --muted: #b6d7fb;
+  --muted-2: #a3c9f2;
   --blue: #8cc4f7;
 
   /* primary: violet-mauve */

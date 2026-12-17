@@ -42,6 +42,13 @@ export function nextSwitchAt(mode: ThemeMode, now: Date = new Date()): Date | nu
   return next;
 }
 
+/**
+ * الوضع الافتراضي للوحة الفاتح (طلب إليون، ١٦ ديسمبر).
+ *
+ * الاختيار اليدوي بيتحفظ في المتصفح وبيفضل لحد ما صاحب اللوحة يغيّره؛ اللي
+ * ماختارش حاجة بياخد الفاتح — على التمبلت واللوحة الأم والديمو، لأن التلاتة
+ * بيشحنوا نفس الملف ده.
+ */
 export function readMode(): ThemeMode {
   try {
     const v = localStorage.getItem(THEME_KEY);
@@ -49,7 +56,7 @@ export function readMode(): ThemeMode {
   } catch {
     /* private mode */
   }
-  return 'dark';
+  return 'light';
 }
 
 export function saveMode(mode: ThemeMode): void {
