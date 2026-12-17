@@ -3298,3 +3298,34 @@ select:-webkit-autofill {
 .prompt-meta { display: grid; gap: 4px; font-size: 11px; line-height: 1.8; color: var(--muted); }
 .prompt-meta em { font-style: normal; color: var(--muted-2); }
 .prompt-fail { margin: 0; font-size: 11px; color: var(--red); }
+
+/* ---- تاب التقويم: FullCalendar v7 (Standard، MIT) بستايل اللوحة ---- */
+.cal-wrap { display: grid; gap: var(--s4); }
+.cal-head { padding: var(--s4); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.cal-body { padding: var(--s4); }
+/* الثيم الكلاسيكي بيتلوّن من متغيراته: بنربطها بمتغيرات اللوحة، فالوضع الغامق
+   والفاتح بيشتغلوا لوحدهم من غير نسخة تانية من الاستايل. */
+.cal-body {
+  --fc-classic-background: transparent;
+  --fc-classic-faint: color-mix(in srgb, var(--text) 4%, transparent);
+  --fc-classic-muted: color-mix(in srgb, var(--text) 8%, transparent);
+  --fc-classic-strong: color-mix(in srgb, var(--text) 14%, transparent);
+  --fc-classic-foreground: var(--text);
+  --fc-classic-faint-foreground: var(--muted-2);
+  --fc-classic-muted-foreground: var(--muted);
+  --fc-classic-border: var(--line-2);
+  --fc-classic-strong-border: var(--line-2);
+  --fc-classic-button: transparent;
+  --fc-classic-button-border: var(--line-2);
+  --fc-classic-button-foreground: var(--muted);
+  --fc-classic-button-strong: rgba(180, 142, 201, 0.22);
+  --fc-classic-button-strong-border: var(--line-2);
+  --fc-classic-button-font-size: 11px;
+  --fc-classic-day-header-font-size: 11px;
+  --fc-classic-day-number-font-size: 11px;
+  --fc-classic-event-font-size: 11px;
+  --fc-classic-event-radius: 6px;
+  --fc-classic-primary: rgba(180, 142, 201, 0.95);
+  --fc-classic-today: rgba(214, 178, 214, 0.1);
+  font-family: inherit;
+}

@@ -5,13 +5,14 @@ import { val } from '@/lib/types';
 import { SURFACE } from '@/lib/surface';
 import { PROMPTS, PROMPT_CATS } from '@/lib/prompts';
 
-export type PlanetId = 'goals' | 'projects' | 'plans' | 'rules' | 'prompts' | 'whiteboard' | 'expenses' | 'memory' | 'files' | 'governance' | 'agents' | 'providers' | 'tools' | 'devices' | 'accounts';
+export type PlanetId = 'goals' | 'projects' | 'plans' | 'calendar' | 'rules' | 'prompts' | 'whiteboard' | 'expenses' | 'memory' | 'files' | 'governance' | 'agents' | 'providers' | 'tools' | 'devices' | 'accounts';
 
 export const PLANETS: Array<{ id: PlanetId; name: string; en: string; glyph: string }> = [
   { id: 'goals', name: 'الأهداف', en: 'goals', glyph: '✦' },
   { id: 'projects', name: 'المشاريع', en: 'projects', glyph: '◍' },
   { id: 'plans', name: 'الخطط', en: 'plans', glyph: '▦' },
   { id: 'rules', name: 'القواعد', en: 'rules', glyph: '⌂' },
+  { id: 'calendar', name: 'التقويم', en: 'calendar', glyph: '▤' },
   { id: 'prompts', name: 'البرومبتات', en: 'prompts', glyph: '❝' },
   { id: 'whiteboard', name: 'السبورة', en: 'whiteboard', glyph: '✎' },
   { id: 'expenses', name: 'المصاريف', en: 'expenses', glyph: '◇' },
@@ -113,6 +114,14 @@ export function planetStat(id: PlanetId, board: Board, s: CosmosStats): { stat: 
       return {
         stat: items.length ? `${on} بند شغال من ${items.length}${rules?.ackAt ? ' · اتراجعت' : ' · لسه ما اتراجعتش'}` : 'مفيش قواعد مسجلة',
         wired: items.length > 0,
+      };
+    }
+    case 'calendar': {
+      const tasks = board.projects.flatMap((p) => p.steps.flatMap((s) => s.tasks));
+      const dated = tasks.filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t.due?.v || '').trim())).length;
+      return {
+        stat: dated ? `${dated} تاسك بتاريخ · ${tasks.length - dated} من غير تاريخ` : 'مفيش تواريخ على التاسكات',
+        wired: dated > 0,
       };
     }
     case 'prompts': {

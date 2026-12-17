@@ -31,6 +31,7 @@ import PlansPlanet from './Plans';
 import RulesPlanet from './Rules';
 import WhiteboardPlanet from './Whiteboard';
 import PromptsPlanet from './Prompts';
+import CalendarPlanet from './Calendar';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -1584,6 +1585,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               onBack={() => setView('cosmos')}
             />
             <RulesPlanet />
+          </>
+        )}
+
+        {view === 'calendar' && (
+          <>
+            <PlanetHead
+              title="التقويم"
+              en="calendar"
+              sub="ديدلاينز التاسكات ومواعيد مراجعة الخطوات على تقويم واحد: شهر وأسبوع ويوم وقائمة. اسحب أي تاسك على يوم تاني واتحفظ على اللوحة على طول. مفيش تاريخ بيتخترع — اللي مكتوب تاريخه بس هو اللي بيظهر."
+              onBack={() => setView('cosmos')}
+            />
+            <CalendarPlanet board={board} demo={demo} />
           </>
         )}
 
