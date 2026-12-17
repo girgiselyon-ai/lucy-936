@@ -16,6 +16,7 @@ import { pickStart, type StartPick } from '@/lib/start';
 import { AccountsPlanet, AgentsPlanet, DevicesPlanet, FilesPlanet, GovernancePlanet, PlanetHead, ProvidersPlanet, ToolsPlanet } from './Planets';
 import { NoteButton, NoteDialog, NoteStrip } from './Notes';
 import Cosmos3D, { type CosmosSel, type SpendView, EXPENSES_SEL_ID } from './Cosmos3D';
+import SubscriptionPlanet from './Subscription';
 import GoalPanel, { GoalStrip, RootBand } from './GoalCard';
 import GoalsPlanet from './Goals';
 import TodayCard from './Today';
@@ -236,12 +237,12 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   }, [noticeOpen]);
 
   const [savedAt, setSavedAt] = useState('');
-  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start'>('cosmos');
+  const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'subscription' | 'companies' | 'office' | 'start'>('cosmos');
   // a view can be opened directly, so a link can land on مصاريف or any planet
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const wanted = params.get('view');
-    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start');
+    if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'subscription' | 'companies' | 'office' | 'start');
     // رابط مشروع: كود QR المشروع بيوصل هنا بـ?p=<id> ويفتح المشروع نفسه
     const pid = params.get('p');
     if (pid) {
@@ -1474,6 +1475,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
               <span className="rc-stat">الذاكرة والملفات والحساب</span>
             </button>
           )}
+          <button
+            className={`railcard glass${view === 'subscription' ? ' on' : ''}`}
+            onClick={() => setView('subscription')}
+            aria-current={view === 'subscription' ? 'page' : undefined}
+            title="خطط Lucy936 والاشتراك — أسعار المنتج، مش خططك"
+          >
+            <span className="rc-top"><span className="rc-glyph">◆</span><span className="rc-name">الخطط والاشتراك</span></span>
+            <span className="rc-stat">مجاني · دفعة واحدة · متابعة · مدعوم</span>
+          </button>
           <div className="rail-foot">
             <img className="foot-mark" src="/brand/trident.png" alt="" width={14} height={27} />
             <span>{creditLine(owner)}</span>
@@ -1987,6 +1997,18 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
             })}
             onOpen={(id) => setView(id as PlanetId)}
           />
+        )}
+
+        {view === 'subscription' && (
+          <>
+            <PlanetHead
+              title="الخطط والاشتراك"
+              en="plans and subscription"
+              sub="خطط Lucy936 نفسها: مجاني، دفعة واحدة، متابعة شهرية، ومدعوم — بالأرقام المعتمدة. المكان ده للأسعار بس، ومش بيلمس شغلك ولا بياناتك؛ تاب «الخطط» بتاعك حاجة تانية."
+              onBack={() => setView('cosmos')}
+            />
+            <SubscriptionPlanet />
+          </>
         )}
 
         {view === 'settings' && (

@@ -3350,3 +3350,22 @@ select:-webkit-autofill {
 @media (max-width: 720px) {
   .integ-row { grid-template-columns: 1fr; }
 }
+
+/* «الخطط والاشتراك» — أربع بطاقات أسعار المنتج (منفصلة تمامًا عن تاب الخطط) */
+.sub-wrap { display: grid; gap: var(--s3); padding-bottom: 28px; }
+.sub-intro p { margin: 0 0 6px; font-size: 13px; line-height: 1.9; }
+.sub-intro p.hint { margin: 0; font-size: 11.5px; color: var(--muted-2); }
+.sub-grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); align-items: stretch; }
+.sub-card { display: flex; flex-direction: column; gap: 9px; padding: var(--s3) var(--s4); }
+.sub-card.featured { border-color: rgba(212, 175, 55, 0.55); box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.22); }
+.sub-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sub-head h3 { margin: 0; font-size: 14px; font-weight: 640; }
+.sub-price { display: grid; justify-items: end; gap: 2px; text-align: end; }
+.sub-price b { font-size: 19px; line-height: 1.15; }
+.sub-card.featured .sub-price b { color: #d4af37; }
+.sub-price span { font-size: 10.5px; color: var(--muted-2); }
+.sub-line { margin: 0; font-size: 12.5px; line-height: 1.85; }
+.sub-points { margin: 0; padding-inline-start: 16px; display: grid; gap: 5px; font-size: 12px; line-height: 1.8; }
+.sub-points li { list-style: disc; }
+.sub-foot { margin: 0; padding-top: 7px; border-top: 1px dashed var(--line); font-size: 10.5px; line-height: 1.7; color: var(--muted-2); }
+.sub-cta { margin-top: auto; text-align: center; text-decoration: none; }

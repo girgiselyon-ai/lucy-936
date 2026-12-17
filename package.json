@@ -1,6 +1,6 @@
 {
   "name": "lucy-936",
-  "version": "1.11.23",
+  "version": "1.11.24",
   "private": true,
   "scripts": {
     "dev": "next dev",
