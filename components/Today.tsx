@@ -108,7 +108,9 @@ export default function TodayCard({
                     onChange={(e) => setDelivery({ ...delivery, webhookUrl: e.target.value })}
                   />
                 ) : null}
-                {delivery.channel === 'ntfy' ? (
+                {/* الـtopic بيتعرض كمان لو هو محفوظ، عشان صاحب اللوحة يقراه ويشترك بيه
+                    من تطبيق ntfy على تليفونه حتى لو القناة لسه «إشعار جوه اللوحة». */}
+                {delivery.channel === 'ntfy' || String(delivery.ntfyTopic || '').trim() ? (
                   <>
                     <input
                       className="g-input"
