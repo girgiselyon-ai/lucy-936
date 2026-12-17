@@ -3329,3 +3329,23 @@ select:-webkit-autofill {
   --fc-classic-today: rgba(214, 178, 214, 0.1);
   font-family: inherit;
 }
+
+/* ---- QR + الخدمات الاختيارية ---- */
+.qr-box { display: grid; gap: 8px; justify-items: start; }
+.qr-box canvas { border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+.qr-link { font-size: 10px; color: var(--muted); word-break: break-all; direction: ltr; text-align: left; }
+.qr-cap { font-size: 11px; color: var(--muted-2); }
+.proj-qr-btn { margin-inline-start: auto; }
+.proj-qr { padding: var(--s4); margin-bottom: var(--s3); }
+.integ-sum { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 14px; }
+.integ-list { display: grid; gap: 10px; }
+.integ-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(180px, 2fr) auto; gap: 10px; align-items: center; }
+.integ-name { display: grid; gap: 2px; }
+.integ-name b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.integ-name em { font-style: normal; font-size: 11px; color: var(--muted); }
+.integ-input { font-size: 11px; }
+.integ-state { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.integ-state.on { color: var(--green); }
+@media (max-width: 720px) {
+  .integ-row { grid-template-columns: 1fr; }
+}

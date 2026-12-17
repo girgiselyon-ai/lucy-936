@@ -72,6 +72,11 @@ export type Settings = {
    * مش بتفحص ولا بتاخد أي تحديث.
    */
   brandLock?: boolean;
+  /**
+   * الخدمات الاختيارية اللي بتشتغل برّه اللوحة: رابط كل واحدة زي ما كتبه
+   * صاحب اللوحة. مفيش اتصال ولا فحص حالة — تخزين نص وبس.
+   */
+  integrations?: Record<string, string>;
 };
 
 export type StaleProject = {

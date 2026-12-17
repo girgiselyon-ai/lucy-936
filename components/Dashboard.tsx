@@ -32,6 +32,8 @@ import RulesPlanet from './Rules';
 import WhiteboardPlanet from './Whiteboard';
 import PromptsPlanet from './Prompts';
 import CalendarPlanet from './Calendar';
+import IntegrationsCard from './Integrations';
+import QrCode from './QrCode';
 import Start from './Start';
 import PlanetWhy from './PlanetWhy';
 import type { Ledger } from '@/lib/ledger-core';
@@ -237,8 +239,15 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const [view, setView] = useState<'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start'>('cosmos');
   // a view can be opened directly, so a link can land on مصاريف or any planet
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get('view');
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get('view');
     if (wanted) setView(wanted as 'cosmos' | PlanetId | 'settings' | 'companies' | 'office' | 'start');
+    // رابط مشروع: كود QR المشروع بيوصل هنا بـ?p=<id> ويفتح المشروع نفسه
+    const pid = params.get('p');
+    if (pid) {
+      setView('projects');
+      setOpenProjectId(pid);
+    }
   }, []);
   // لوحة جديدة تمامًا: أول حاجة يشوفها شاشة البداية، مرة واحدة بس.
   // لازم تفضل مع باقي الـhooks فوق أي early return، وإلا ترتيب الـhooks بيتلخبط.
@@ -276,6 +285,7 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
   const [memOpen, setMemOpen] = useState<string | null>(null);
   // one project open at a time: the grid is the default, a card opens its own project
   const [openProjectId, setOpenProjectId] = useState<string | null>(null);
+  const [projQr, setProjQr] = useState<string | null>(null);
   const [showDecisions, setShowDecisions] = useState(false);
   const [folded, setFolded] = useState<string[]>([]);
   // the expense ledger is its own document, so it is fetched separately from the board
@@ -1777,8 +1787,19 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                         return <span className="pc-why">ليه؟ {c2 ? CONF_LABEL[c2] || c2 : 'لسه مفيش'}</span>;
                       })()}
                     </span>
+                    <button className="ghostbtn proj-qr-btn" onClick={() => setProjQr((v) => (v === openProject.id ? null : openProject.id))}>
+                      {projQr === openProject.id ? 'اقفل الكود' : 'كود QR'}
+                    </button>
                   </div>
                 </div>
+                {projQr === openProject.id && (
+                  <div className="glass proj-qr">
+                    <QrCode
+                      value={(typeof window === 'undefined' ? '' : window.location.origin) + '/?p=' + openProject.id}
+                      caption={'كود يفتح مشروع «' + val(openProject.name) + '» على طول'}
+                    />
+                  </div>
+                )}
                 {renderProject({ p: openProject })}
               </>
             )}
@@ -2064,6 +2085,25 @@ export default function Dashboard({ owner, demo = false }: { owner: string; demo
                 );
               })()}
             </div>
+
+            <div className="glass settings" style={{ marginBottom: 12 }}>
+              <h2>كود QR للوحة</h2>
+              <p>
+                امسح الكود من موبايلك تفتح لوحتك على طول، وبعدها ثبّتها من كارت التثبيت. الكود بيتولّد في المتصفح
+                بمكتبة محلية (qrcode، MIT) — مفيش مفتاح ولا خدمة برّه، واللينك مش بيتخرج من جهازك.
+              </p>
+              <QrCode value={typeof window === 'undefined' ? '' : window.location.origin + '/'} caption="لوحة Lucy936" />
+            </div>
+
+            <IntegrationsCard
+              value={board.settings?.integrations}
+              onChange={(next) =>
+                upd((b) => {
+                  if (!b.settings) b.settings = { hiddenKinds: [] };
+                  b.settings.integrations = next;
+                })
+              }
+            />
 
             <div className="glass settings">
               <h2>الحساب</h2>
