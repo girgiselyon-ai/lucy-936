@@ -56,6 +56,15 @@ export default function TodayCard({
         if (d.delivery) setDelivery(d.delivery);
       })
       .catch(() => {});
+    // إعدادات التوصيل الكاملة (فيها الـtopic) من مسار الإعدادات: مسار الستاند أب
+    // بيرجّع حالة التوصيل بس من غير الـtopic، فالخانة كانت بتفضل مخفية.
+    fetch('/api/standup/config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!live || !d?.delivery) return;
+        setDelivery((prev: any) => ({ ...(prev || {}), ...d.delivery }));
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
