@@ -164,6 +164,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
   const [doc, setDoc] = useState<Doc | null>(null);
   const [live, setLive] = useState<{ events: LiveEvent[]; roles: RoleLive[]; head: string | null; serverTime: string } | null>(null);
   const [err, setErr] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openCompany, setOpenCompany] = useState<string | null>(null);
   const [openRole, setOpenRole] = useState<string | null>(null);
@@ -201,20 +202,41 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
   const [memText, setMemText] = useState('');
   const [limits, setLimits] = useState({ spend: '', canMessage: '', accounts: '' });
 
+  // doc === null يعني البيانات لسه مجتش. الحالة دي مش «مفيش شركات»: التاب
+  // بيفتح على طول والطلب لسه في السكة (وأول طلب على سيرفر بارد بياخد ثواني)،
+  // وكان بيوري «لسه مفيش شركات / مفيش طلبات / لسه مفيش قرارات» وهو بيلود —
+  // يعني الزائر يشوف تاب فاضي في ديمو فيه ٣ شركات. بنفرّق بين الاتنين، وبنحاول
+  // تاني لو الطلب فشل، بدل ما نسيب التاب فاضي من غير أي سبب ظاهر.
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/companies', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLoadFailed(true);
+        return false;
+      }
       const j = await res.json();
       setDoc(j.doc);
+      setLoadFailed(false);
       onSummary?.(j.summary);
+      return true;
     } catch {
-      /* الشاشة بتفضل زي ما هي */
+      setLoadFailed(true);
+      return false;
     }
   }, [onSummary]);
 
   useEffect(() => {
-    void load();
+    let alive = true;
+    (async () => {
+      for (let i = 0; i < 3; i++) {
+        const ok = await load();
+        if (ok || !alive) return;
+        await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+      }
+    })();
+    return () => {
+      alive = false;
+    };
   }, [load]);
 
   // العرض الحي: سحب كل ٤ ثواني طول ما التاب مفتوح. مفيش مفاتيح ولا خدمات برّه —
@@ -272,6 +294,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
     }
   }
 
+  const loaded = doc !== null;
   const companies = doc?.companies || [];
   const jobs = doc?.jobs || [];
   const decisions = doc?.decisions || [];
@@ -312,7 +335,9 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
       <div className="glass settings" style={{ marginBottom: 12 }}>
         <h2>صندوق القرارات {openInbox.length > 0 ? `(${openInbox.length})` : ''}</h2>
         <p>كل حاجة الـCOO أو الدور مش قادرين يقرروها بتيجي هنا، سطر لكل واحدة. مفيش حاجة بتتنفّذ وهي مستنية ردك.</p>
-        {openInbox.length === 0 ? (
+        {!loaded ? (
+          <p className="hint">بنجيب بيانات الشركات…</p>
+        ) : openInbox.length === 0 ? (
           <p className="hint">مفيش حاجة مستنية قرارك دلوقتي.</p>
         ) : (
           openInbox.map((item) => {
@@ -416,7 +441,17 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
           </button>
         </div>
 
-        {companies.length === 0 && <p className="hint">لسه مفيش شركات. اكتب اسم أول شركة فوق وابدأ.</p>}
+        {!loaded && !loadFailed && <p className="hint">بنجيب بيانات الشركات…</p>}
+        {!loaded && loadFailed && (
+          <p className="hint">
+            مش قادرة أجيب بيانات الشركات دلوقتي.{' '}
+            <button className="btn-sm" onClick={() => void load()}>
+              جرّب تاني
+            </button>
+          </p>
+        )}
+
+        {loaded && companies.length === 0 && <p className="hint">لسه مفيش شركات. اكتب اسم أول شركة فوق وابدأ.</p>}
 
         {companies.map((c) => {
           const activeRoles = c.roles.filter((r) => !r.archived);
@@ -861,7 +896,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
       <div className="glass settings">
         <h2>طلبات بين الشركات</h2>
         <p>شركة بتطلب شغلة من شركة تانية. الطلب ما بيتنفّذش لوحده — بيستنى قرارك، ولما توافق الشغلانة بتتعمل على الدور اللي هيستلمها بحدوده.</p>
-        {(doc?.requests || []).length === 0 && <p className="hint">مفيش طلبات بين شركات لسه.</p>}
+        {loaded && (doc?.requests || []).length === 0 && <p className="hint">مفيش طلبات بين شركات لسه.</p>}
         {(doc?.requests || []).map((r) => {
           const from = doc?.companies.find((x) => x.id === r.fromCompanyId);
           const to = doc?.companies.find((x) => x.id === r.toCompanyId);
@@ -908,7 +943,7 @@ export default function Companies({ onSummary, demo = false, focus = null }: { o
       <div className="glass settings">
         <h2>سجل القرارات</h2>
         <p>كل قرار خده إنستنكت في البورد: عمل إيه، ليه، ولمس إيه. اللي مكتوب جنبه «قابل للتراجع» ينفع يترجع، والباقي لأ.</p>
-        {decisions.length === 0 && <p className="hint">لسه مفيش قرارات مسجلة.</p>}
+        {loaded && decisions.length === 0 && <p className="hint">لسه مفيش قرارات مسجلة.</p>}
         {decisions.slice(0, 40).map((d) => (
           <div key={d.id} className={`co-dec${d.undoneAt ? ' co-undone' : ''}`}>
             <div className="co-dec-head">
